@@ -655,6 +655,31 @@
         return q < (y > 58 ? 2.4 - abs(y - 61) * 0.7 : 1) ? '#ffd35c' : 0;
       }, 0, 1 / 6);
     },
+    // the great door in two halves, for the film where it opens
+    doorFrame(m, vox) {
+      vox(m, 0, 0, 0, 20, 24, 6, (x, y, z) => {
+        const a = abs(x - 9.5), arch = y < 14 ? 1 : hypot(a, y - 14) < 9.6, ins = y < 14 ? a < 6.5 : hypot(a, y - 14) < 6.5;
+        return !arch || (ins && z > 0) ? 0 : ins ? '*#ffe39a' : hash(x >> 1, y >> 1) > 0.5 ? '#9a8fb6' : '#8d83aa';
+      }, 0, 1 / 8);
+    },
+    leafL(m, vox) {
+      vox(m, 0, 0, 0, 7, 21, 2, (x, y) => (y < 14 || hypot(6.5 - x, y - 14) < 6.5 ? (x === 5 && y > 8 && y < 11 ? '#f0cb6a' : y % 8 === 3 ? '#4a3040' : x % 3 === 2 ? '#5d3d2e' : '#7a5240') : 0), 0, 1 / 8);
+    },
+    leafR(m, vox) {
+      vox(m, 0, 0, 0, 7, 21, 2, (x, y) => (y < 14 || hypot(x + 0.5, y - 14) < 6.5 ? (x === 1 && y > 8 && y < 11 ? '#f0cb6a' : y % 8 === 3 ? '#4a3040' : x % 3 === 1 ? '#5d3d2e' : '#7a5240') : 0), 0, 1 / 8);
+    },
+    lantern(m, vox) {
+      vox(m, 0, 0, 0, 9, 13, 9, (x, y, z) => {
+        const a = abs(x - 4), b = abs(z - 4), q = max(a, b);
+        if (y < 2) return q < 4 ? '#6a4a36' : 0;
+        if (y < 8) return a === 3 && b === 3 ? '#8a6446' : q < 3 ? (q < 2 ? '*#fff3c0' : '*#ffc65c') : 0;
+        if (y < 10) return q < 4 - (y - 8) ? '#6a4a36' : 0;
+        return b === 0 && (y === 12 ? a < 2 : a === 2) ? '#c9993f' : 0;
+      }, 0, 1 / 20);
+    },
+    hand(m, vox) {
+      vox(m, 0, 0, 0, 9, 11, 1, (x, y) => (y < 5 ? x > 1 && x < 7 : y < 10 - abs(x - 4) * 0.6 ? x > 1 && x < 8 && x % 2 === 0 : y === 5 && x < 2) ? '#4a2c3a' : 0, 0, 1 / 14);
+    },
     bigDoor(m, vox) {
       vox(m, 0, 0, 0, 20, 24, 6, (x, y, z) => {
         const a = abs(x - 9.5), arch = y < 14 ? 1 : hypot(a, y - 14) < 9.6, ins = y < 14 ? a < 6.5 : hypot(a, y - 14) < 6.5;
@@ -957,10 +982,26 @@
     if (fl.story) put(w.story, fl.story.x + 1.2, gy(fl.story.x + 1, fl.story.y - 1), fl.story.y - 1.2, 0.35, w.story === 'picnic' ? 0.8 : 1);
     return { gw, gh, h, env, ground, things, glow, far, W: fl.W, H: fl.H };
   }
+  /* a small open place in any world, for the films. Its middle is 13,10 and nothing stands between it and a camera to the south */
+  function stage(f, seed = 5) {
+    const T = LS.T, w = 27, h = 30, R = { cx: 13, cy: 10, R: 6, i: 0 },
+      fl = { f, id: seed * 131 + f, W: w, H: h, t: new Uint8Array(w * h), room: new Int8Array(w * h), road: new Uint8Array(w * h), rooms: [R, R, R, R, R], topRoom: 0, rocks: [], chests: [], mons: [], doors: [], traps: [], landmark: { x: 13, y: 1 }, stairs: { x: 13, y: 4 }, start: { x: 13, y: 14 }, stage: 1 };
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const o = y > 2 && y < h - 1 && (hypot(x - 13, y - 10) < 7.4 + hash(x, y, f) || (y > 10 && abs(x - 13) < 7 + (y - 10) * 0.45));
+        fl.t[y * w + x] = o ? T.FLOOR : T.WALL;
+        fl.road[y * w + x] = o && hypot(x - 13, (y - 10) * 1.25) < 3.2 ? 1 : 0;
+      }
+    const m = build(fl);
+    m.env = { ...m.env, far: max(m.env.far || 26, 40) };
+    m.fl = fl;
+    m.C = { x: 13, y: 10 };
+    return m;
+  }
   /* ---------- the start screen: the whole spire, from the path to the lit room at the very top ----------
      Every cleared floor lights its window */
   const ON = [null, ['lmOak', 'tree1', 'hay'], ['treeFruit', 'treeFruit', 'bushD'], ['house1', 'house2', 'crate'], ['lotus', 'reeds', 'lotus'], ['hat1', 'umbrella', 'suitcase'], ['shroom1', 'shroom2', 'shroomS'], ['mill', 'wheat', 'sheep'], ['comb', 'cactus', 'dripper'], ['pine', 'windsock', 'flowers'], ['menhir', 'pineD', 'lampPost']];
-  function title(cleared = 0) {
+  function title(cleared = 0, time = '', openDoor = false) {
     const N = 46, P = View.PAD, gw = N + P * 2, n = gw * gw, h = new Float32Array(n), I = (x, y) => (y + P) * gw + x + P,
       far = new Uint8Array(n), things = {}, glow = [], C = { x: 23, y: 16 },
       put = (k, x, y, z, yaw = 0, s = 1, roll = 0, spin = 0) => (things[k] = things[k] || []).push([x, y, z, yaw, s, roll, spin, 60]);
@@ -975,8 +1016,10 @@
       land: 'hill', fog: hex('#4a3f86'), sky: hex('#0c0e2c'), path: hex('#8f7f9c'), wa: hex('#2f6f9c'), wb: hex('#58a8cc'),
       sun: [0.42, 0.44, 0.72], amb: [0.34, 0.35, 0.58], gnd: [0.22, 0.2, 0.4], sunE: 0.62, sunA: 2.3, night: 0.9, wind: 1.2, far: 74, old: 1,
     };
+    if (time === 'dawn') Object.assign(env, { fog: hex('#f2c9a6'), sky: hex('#7fb2dc'), sun: [0.78, 0.55, 0.36], amb: [0.5, 0.5, 0.6], gnd: [0.36, 0.33, 0.34], sunE: 0.42, sunA: 0.5, night: 0.08 });
+    const day = time === 'dawn';
     function ground(m) {
-      const g = ['#3f5a68', '#3a5262', '#456470'].map(hex);
+      const g = (day ? ['#7fa45c', '#749a56', '#8cae62'] : ['#3f5a68', '#3a5262', '#456470']).map(hex);
       for (let y = -P; y < N + P - 1; y++)
         for (let x = -P; x < N + P - 1; x++) {
           const v = [[x, y], [x, y + 1], [x + 1, y + 1], [x + 1, y]];
@@ -991,8 +1034,8 @@
         const d = hypot(x - C.x, y - C.y), r = hash(x, y, 5), side = abs(x - px(y));
         if (d < 7 || side < 2) continue;
         // trees only behind and to the sides, so nothing covers the spire
-        if (y < C.y + 9 && d > 10 && r < 0.3) put('pineD', x, at(x, y) - 0.1, y, r * 20, 0.8 + hash(y, x) * 0.7);
-        else if (r < 0.52) put(r < 0.48 ? 'grassD' : 'flowers', x, at(x, y), y, r * 30, 0.8 + hash(y, x) * 0.7);
+        if (y < C.y + 9 && d > 10 && r < 0.3) put(day ? 'pine' : 'pineD', x, at(x, y) - 0.1, y, r * 20, 0.8 + hash(y, x) * 0.7);
+        else if (r < 0.52) put(r < 0.48 ? (day ? 'grassG' : 'grassD') : 'flowers', x, at(x, y), y, r * 30, 0.8 + hash(y, x) * 0.7);
       }
     let y = at(C.x, C.y) - 0.3;
     for (let f = 1; f <= 10; f++) {
@@ -1014,10 +1057,10 @@
       y += H - 0.06;
     }
     put('crown', C.x, y, C.y, 0.3, 0.86);
-    put('bigDoor', C.x, at(C.x, C.y) - 0.2, C.y + 2.75, 0, 1.05);
+    put(openDoor ? 'doorFrame' : 'bigDoor', C.x, at(C.x, C.y) - 0.2, C.y + 2.75, 0, 1.05);
     // clouds go round the middle of it
     const cloudY = [y * 0.42, y * 0.52, y * 0.66];
     return { gw, gh: gw, h, env, ground, things, glow, far, W: N, H: N, top: { x: C.x, y: y + 1.6, z: C.y, end: y + 9 }, C, px, cloudY };
   }
-  window.World = { MODEL, W, build, title };
+  window.World = { MODEL, W, build, title, stage };
 })();

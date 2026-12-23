@@ -95,7 +95,7 @@
       #menu > button { display: block; width: 100%; background: rgba(255, 248, 234, 0.95); border-radius: 13px; padding: 11px 16px; font-weight: 900; font-size: 17px; text-align: center; box-shadow: 0 4px 0 #120c2a; }
       #menu > button.main { background: var(--gold); }
       #menu small { display: block; font-weight: 700; font-size: 12px; opacity: 0.75; }
-      #menu .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      #menu .two { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
       #menu .alt { background: rgba(38, 32, 84, 0.92); color: #fff; border-radius: 13px; padding: 10px; font-weight: 700; text-align: center; box-shadow: 0 3px 0 #120c2a; }
       @media (max-aspect-ratio: 21/20) {
         #logo { left: 4%; top: max(14px, env(safe-area-inset-top)); width: 92%; }
@@ -279,6 +279,18 @@
       .try { display: flex; align-items: center; gap: 10px; background: #fff3c4; border-radius: 12px; padding: 10px 12px; margin-top: 10px; } .try span { flex: 1; }
       .got .item, .card .item { background: #f4ebd6; }
       .say { display: flex; align-items: center; gap: 14px; font-size: 17px; } .say canvas { width: 84px; flex: none; image-rendering: pixelated; } .say b { display: block; color: #8a4a1e; font-size: 14px; } .nx { opacity: 0.6; font-size: 12px; text-align: right; margin: 0 !important; } .skip { position: absolute; right: 14px; top: 14px; }
+      /* ---------- films ---------- */
+      #film { cursor: pointer; color: #fff; }
+      #film .bar { position: absolute; left: 0; right: 0; height: 9vh; background: #0b0818; } #film .bar.t { top: 0; } #film .bar.b { bottom: 0; }
+      #film .line { position: absolute; left: 50%; bottom: max(3.5vh, 18px); width: min(720px, calc(100% - 24px)); transform: translate(-50%, 8px); display: flex; align-items: center; gap: 14px; background: rgba(11, 8, 24, 0.88); border-radius: 16px; padding: 10px 20px 10px 12px; opacity: 0; min-height: 84px; }
+      #film .line.on { opacity: 1; transform: translate(-50%, 0); transition: opacity 0.18s, transform 0.22s; }
+      #film .line canvas { width: 76px; flex: none; image-rendering: pixelated; }
+      #film .line b { display: block; color: var(--gold); font-weight: 900; font-size: 14px; } #film .line span { font-size: clamp(16px, 2.3vw, 21px); font-weight: 700; line-height: 1.3; }
+      #film .night { padding-left: 22px; } #film .night b { color: #9fb4ff; } #film .night span { font-weight: 500; letter-spacing: 0.02em; color: #dfe6ff; }
+      #film .cap { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-weight: 900; font-size: clamp(30px, 6vw, 54px); line-height: 1.1; padding: 0 20px; opacity: 0; transition: opacity 0.9s; text-shadow: 0 2px 0 #120c2a, 0 0 18px #120c2a; } #film .cap.on { opacity: 1; }
+      #film .cap small { display: block; font-size: clamp(15px, 2.4vw, 20px); font-weight: 700; margin-bottom: 6px; }
+      #film .skip { position: absolute; right: 14px; top: max(12px, env(safe-area-inset-top)); background: rgba(255, 248, 234, 0.95); color: var(--ink); border-radius: 11px; padding: 9px 16px; font-weight: 900; font-size: 14px; }
+      #black { position: fixed; inset: 0; background: #0b0818; opacity: 0; pointer-events: none; z-index: 1; } #film { z-index: 2; } #film .bar { z-index: -1; }
       #err { display: none; position: fixed; left: 10px; right: 10px; bottom: 10px; background: #b72c2c; color: #fff; padding: 10px; border-radius: 10px; z-index: 40; }
     </style>
   </head>
@@ -296,19 +308,23 @@
       <div id="cut"></div>
       <canvas id="map" role="button" aria-label="Map. Tap to make it bigger"></canvas>
     </section>
+    <section id="film" class="screen"></section>
+    <div id="black"></div>
     <div id="over"></div>
     <div id="err"></div>
-    <script src="tower.js?v=0.2.1"></script>
-    <script src="run.js?v=0.2.1"></script>
-    <script src="camp.js?v=0.2.1"></script>
-    <script src="sprite.js?v=0.2.1"></script>
-    <script src="beasts.js?v=0.2.1"></script>
-    <script src="icons.js?v=0.2.1"></script>
-    <script src="words.js?v=0.2.1"></script>
-    <script src="audio.js?v=0.2.1"></script>
-    <script src="view.js?v=0.2.1"></script>
-    <script src="world.js?v=0.2.1"></script>
-    <script src="title.js?v=0.2.1"></script>
-    <script src="game.js?v=0.2.1"></script>
+    <script src="tower.js?v=0.3.0"></script>
+    <script src="run.js?v=0.3.0"></script>
+    <script src="camp.js?v=0.3.0"></script>
+    <script src="sprite.js?v=0.3.0"></script>
+    <script src="beasts.js?v=0.3.0"></script>
+    <script src="icons.js?v=0.3.0"></script>
+    <script src="words.js?v=0.3.0"></script>
+    <script src="audio.js?v=0.3.0"></script>
+    <script src="view.js?v=0.3.0"></script>
+    <script src="world.js?v=0.3.0"></script>
+    <script src="title.js?v=0.3.0"></script>
+    <script src="film.js?v=0.3.0"></script>
+    <script src="story.js?v=0.3.0"></script>
+    <script src="game.js?v=0.3.0"></script>
   </body>
 </html>

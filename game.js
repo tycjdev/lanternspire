@@ -6,7 +6,7 @@ const V = View,
   { sin, cos, PI, hypot, min, max, round, floor, abs, atan2 } = Math,
   clamp = (v, a, b) => max(a, min(b, v));
 const KEY = 'lanternspire2',
-  VER = '0.2.1',
+  VER = '0.3.0',
   still2 = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G = null,
   B = null,
@@ -150,15 +150,42 @@ function title() {
     }, g ? '' : 'main'),
   );
   const row = el('<div class="two"></div>');
-  row.append(button('Songs', songs, 'alt'), button('Settings', settings, 'alt'));
+  row.append(button('Story', book, 'alt'), button('Songs', songs, 'alt'), button('Settings', settings, 'alt'));
   m.append(row);
 }
 function begin() {
   shut();
   G = LS.newGame((Math.random() * 2 ** 31) | 0);
   save();
-  // the first floor needs no preparing. Straight into it
-  climb(1);
+  // the first floor needs no preparing. The film walks straight into it
+  film('door', () => climb(1));
+}
+// a cutscene, then whatever comes after it
+function film(id, then) {
+  if (!glOk) return then();
+  phase = 'film';
+  B = null;
+  show('film');
+  shut();
+  document.body.className = 'film';
+  opt.films = { ...opt.films, [id]: 1 };
+  store(KEY + '-opt', opt);
+  Film.play(Story.films[id], () => {
+    $('#black').style.opacity = 0;
+    then();
+  });
+}
+// every film they have seen, to watch again
+function book() {
+  const c = card('<h2>Story</h2><p>Everything you have seen so far.</p><ul class="songs"></ul>', 'soft');
+  Object.entries(Story.films).forEach(([id, f]) => {
+    if (!(opt.films || {})[id]) return;
+    const li = el(`<li><span><b>${esc(f.name)}</b></span></li>`),
+      back = phase === 'camp' ? () => toCamp() : title;
+    li.append(button('Watch', () => film(id, back), 'btn'));
+    c.querySelector('ul').append(li);
+  });
+  closeRow(c);
 }
 let playing = null;
 function songs() {
@@ -271,7 +298,7 @@ function camp() {
 function menu() {
   const c = card('<h2>Menu</h2><div class="acts col"></div>', 'soft'),
     a = c.querySelector('.acts');
-  a.append(button('Songs', songs), button('Settings', settings), button('Start screen', title));
+  a.append(button('Story', book), button('Songs', songs), button('Settings', settings), button('Start screen', title));
   if (G.bless.length) c.insertBefore(el(`<div class="set"><b>Blessings</b>${G.bless.map((k) => `<p>${BLESS[k][0]}: ${BLESS[k][1]}</p>`).join('')}</div>`), a);
   closeRow(c);
 }
@@ -824,6 +851,7 @@ function size() {
 addEventListener('resize', () => {
   size();
   if (phase === 'title') Title.resize();
+  if (phase === 'film') Film.resize();
 });
 // drag to turn, pinch or scroll to zoom
 const pts = new Map();
@@ -1589,6 +1617,7 @@ function frame(now) {
   clock += real;
   try {
     if (phase === 'title') Title.frame(real);
+    if (phase === 'film') return Film.frame(real);
     if (phase !== 'run' || !B) return;
     let run = 0;
     const live = !paused && !over();
@@ -1744,7 +1773,9 @@ function boot() {
     $('#err').style.display = 'block';
   }
   size();
-  title();
+  // the first visit opens with the eighth morning. After that it waits under Story
+  if ((opt.films || {}).dawn) title();
+  else film('dawn', title);
   requestAnimationFrame(frame);
   addEventListener('pointerdown', wake, { once: true });
   addEventListener('keydown', wake, { once: true });
@@ -1765,6 +1796,7 @@ window.Game = {
   saved: load,
   uc,
   climb,
+  film,
   toCamp,
   title,
   report,
