@@ -19,7 +19,7 @@ const prep = (G) => {
   const r = LS.rng(G.seed + G.runs);
   if (G.offer) LS.takeBless(G, G.offer[Math.floor(r() * G.offer.length)]);
   for (let f; (f = LS.giftDue(G)); ) LS.gift(G, f, r() < 0.5 ? 'a' : 'b');
-  G.heroes.forEach((h) => { if (LS.level(G) >= 10 && !h.path) LS.choosePath(G, h, r() < 0.5 ? 'a' : 'b'); });
+  G.heroes.forEach((h) => { if (LS.level(G) >= 10 && !h.lock.path) LS.choosePath(G, h, r() < 0.5 ? 'a' : 'b'); });
   LS.auto(G);
   for (let b, n = 0; n++ < 30 && (b = LS.bestBuy(G)); ) LS.buy(G, b.k, b.b.h);
   const o = LS.order(G); if (o) LS.equip(G, o.h, o.k), (o.h.lock[LS.slotOf(o.k)] = 0);
@@ -61,6 +61,7 @@ if (!isMainThread) {
   const from = +process.argv[2] || 11, to = +process.argv[3] || 100, file = process.env.SAVE || '../design/tune-state.json';
   const start = (i) => { const G = LS.newGame(5000 + i); return G; };
   let st = from > 1 && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : null, games = st && st[from] || Array.from({ length: W * PER }, (_, i) => start(i));
+  if (st && !st[from]) throw Error(`no saved games for floor ${from}, start from an earlier one`);
   st = st || {};
   const ws = Array.from({ length: W }, (_, i) => new Worker(__filename, { workerData: { games: games.slice(i * PER, i * PER + PER) } }));
   const all = (m) => Promise.all(ws.map((w) => new Promise((r) => (w.once('message', r), w.postMessage(m)))));

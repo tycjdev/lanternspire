@@ -22,7 +22,7 @@ const cases = () => {
   if (kind === 'paths') Object.keys(LS.HEROES).forEach((j) => l.push([j, FL]));
   if (kind === 'bless') Object.keys(LS.BLESS).forEach((k) => l.push([k, FL.filter((f) => LS.BLESS[k][2] === 'boss' ? true : 1)]));
   if (kind === 'gear') { LS.LEGENDS.forEach((q) => l.push([`L:${q[0]}`, FL])); LS.ANCIENTS.forEach((a) => l.push([`A:${a[0]}`, FL])); LS.SETS.forEach((s) => l.push([`S:${s[0]}`, FL])); [...LS.RARE_WEAPON, ...LS.RARE_ARMOR, ...LS.RARE_CHARM].forEach((x, i) => l.push(['~' + x[0], FL])); }
-  return l.filter((q) => q[1].length);
+  return l.filter((q) => q[1].length && (!process.env.ONLY || process.env.ONLY.split('|').includes(q[0])));
 };
 const slotOfRare = (n) => LS.RARE_WEAPON.some((q) => q[0] === n) ? 'weapon' : LS.RARE_ARMOR.some((q) => q[0] === n) ? 'armor' : 'charm';
 function trial(k, f, i, on) {

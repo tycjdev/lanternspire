@@ -267,11 +267,13 @@
   // builds one floor. seed and variant choose the layout; f chooses the rules. Floor 10 is made by hand
   function makeFloor(seed, f, variant = 0) {
     const F = FLOORS[f];
+    // boss floors look the same every time, but the dice are new for every try
+    const id = mix(seed, f, variant);
     if (F.boss) seed = variant = 0;
     for (let tries = 0; tries < 300; tries++) {
       const r = rng(mix(seed, f * 131 + 7, variant, tries)),
         fl = build(r, F, f);
-      if (fl && check(fl).ok) return Object.assign(fl, { seed, variant, f, tries, id: mix(seed, f, variant) });
+      if (fl && check(fl).ok) return Object.assign(fl, { seed, variant, f, tries, id });
     }
     throw new Error('no floor for ' + [seed, f, variant]);
   }

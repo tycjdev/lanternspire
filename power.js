@@ -204,7 +204,17 @@
     'Rule Book, Volume Nine': { init: (R) => { const k = R.fl.id % 4; if (k === 0) R.partyOut *= 1.12; else if (k === 1) R.partyIn *= 0.9; else if (k === 2) R.healK *= 1.25; else R.u.forEach((h) => !h.team && (h.rk = (h.rk || 1) * 1.25)); } },
     'The Very Official Whistle': { anybig: (R) => (R.bigUp = R.t + 6), pdeal: (R, u, q, by, e, c) => c.src === 'big' && R.bigUp > R.t && (c.v *= 1.3) },
     'Crown, Second Best': { inn: (R, u, q, by, c) => (c.v *= 0.8), pal: (R, u, q, e, by, c) => man(e, u) <= 2 && (c.v *= 0.8) },
-    Doorbell: { toll: (R, u) => { const e = R.foesAll().filter((m) => !m.awake && !m.hidden && !m.named && !MON[m.type].big && hyp(m, u) < 22).sort((a, b) => hyp(a, u) - hyp(b, u))[0]; if (e) (e.awake = true), (e.mark = R.t + 20), R.tell(u, 'Ding dong') }, out: (R, u, q, e, c) => (c.v *= 1.15) },
+    Doorbell: {
+      // between fights only, so whoever answers really does come alone
+      sec: (R, u, q, f) => {
+        if (f) return (q.t = R.t + 6);
+        if (q.t > R.t) return;
+        const e = R.foesAll().filter((m) => !m.awake && !m.hidden && !m.named && !MON[m.type].big && hyp(m, u) < 16).sort((a, b) => hyp(a, u) - hyp(b, u))[0];
+        q.t = R.t + 12;
+        if (e) (e.awake = true), (e.mark = R.t + 20), (e.crack = R.t + 25), (e.weakT = R.t + 25), R.tell(u, 'Ding dong');
+      },
+      out: (R, u, q, e, c) => (c.v *= 1.25),
+    },
     'Papa’s Hat': { save: (R, u, q) => once(R, q) && ((u.hp = u.max * 0.15), (u.safe = R.t + 5), R.tell(u, 'Hat!'), true) },
     'The Other Spoon': { hit: (R, u, q, e) => !e.gone && R.pend(0.15, () => !e.gone && R.hurt(e, u.atk * 0.75, u, null, 'Spoon two')) },
     Frog: { ev: 6, go: (R, u) => { const e = near(R, u, 4).filter((m) => !m.named && !MON[m.type].big && m.hp < R.mhp * 55).sort((a, b) => b.hp - a.hp)[0]; if (!e) return false; R.tell(e, 'Frog!'); R.hurt(e, 1e6, u, null, 'Gulp'); } },
@@ -224,8 +234,8 @@
     'Quill’s Spectacles': { init: (R) => (R.partyOut *= 1.1) },
     'The Quiet': { fight: (R) => (R.hushMon = R.t + 4) },
     'Silvie’s Mirror': { anybig: (R, u, q, who) => { if (q.used || who === u) return; q.used = 1; R.pend(2.4, () => !who.out && R.mode === 'fight' && ((who.rage = 100), (R.lastBig = -9), R.tell(u, 'Mirror!'))); } },
-    'Five More Minutes': { last: (R, u, q) => { if (q.used) return false; q.used = 1; R.freeze = R.t + 5; R.u.forEach((h) => !h.team && ((h.out = false), (h.hp = h.max * 0.3), (h.next = R.t + 0.3))); R.e('minutes', { x: u.px, y: u.py }); return true; } },
-    'Not Fine': { ppace: (R, u, q, h) => (man(h, u) <= 3 ? 1 - 0.28 * (1 - u.hp / u.max) : 1) },
+    'Five More Minutes': { last: (R, u, q) => { if (q.used) return false; q.used = 1; R.freeze = R.t + 3; R.u.forEach((h) => !h.team && ((h.out = false), (h.hp = h.max * 0.1), (h.next = R.t + 0.3))); R.e('minutes', { x: u.px, y: u.py }); return true; } },
+    'Not Fine': { ppace: (R, u, q, h) => (man(h, u) <= 3 ? 1 - 0.42 * (1 - u.hp / u.max) : 1), inn: (R, u, q, by, c) => (c.v *= 1 - 0.3 * (1 - u.hp / u.max)) },
     'Supper Bell': { dn: (R, u, q, e) => { R.e('ring', { id: u.id, x: u.px, y: u.py, r: 5 }); R.heroes().forEach((h) => (h.shield = max(h.shield, h.max * 0.3))); } },
 
     /* ---------- Sets: two pieces, three pieces ---------- */
@@ -233,7 +243,7 @@
     'warden.set3': { ev: 15, go: (R, u) => (R.tell(u, 'Lunch!'), R.heroes().forEach((h) => man(h, u) <= 4 && R.fix(h, 0.2))) },
     'archer.set2': { pace: () => 0.83 },
     'archer.set3': { ev: 3, go: (R, u) => { const l = near(R, u, 2); if (!l.length) return false; l.forEach((e) => !MON[e.type].big && R.push(e, u, 2)); } },
-    'lamp.set2': { init: (R, u) => (u.wide = (u.wide || 0) + 0.3) },
+    'lamp.set2': { init: (R, u) => (u.wide = (u.wide || 0) + 0.45) },
     'lamp.set3': { anykill: (R, u, q, e) => { if (q.t > R.t) return; q.t = R.t + 0.4; R.e('boom', { x: e.px, y: e.py }); near(R, e, 2).forEach((m) => R.hurt(m, u.atk * 0.7, u, 'big', 'Pop')); } },
     'bell.set2': { init: (R, u) => (u.bellCd = 0.8) },
     'bell.set3': { cc: (R, u, q, k) => ['stun', 'sleep', 'blind', 'mute'].includes(k), palcc: (R, u, q, e, k) => ['stun', 'sleep', 'blind', 'mute'].includes(k) },
