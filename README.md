@@ -1,4 +1,4 @@
-# Lanternspire v1.1.0 (private test, all 100 floors)
+# Lanternspire v1.0.0 (private test, all 100 floors)
 
 The game after Lanternguard. Six heroes climb a tower where every floor is its own little world. You get them ready at camp, press Climb, and they find their own way. When they find the way up you choose: go up with what you have, or stay and clear the floor.
 

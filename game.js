@@ -6,7 +6,7 @@ const V = View,
   { sin, cos, PI, hypot, min, max, round, floor, abs, atan2 } = Math,
   clamp = (v, a, b) => max(a, min(b, v));
 const KEY = 'lanternspire2',
-  VER = '1.1.0',
+  VER = '1.0.0',
   still2 = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G = null,
   B = null,
