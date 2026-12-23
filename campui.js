@@ -317,10 +317,12 @@ function shop(w) {
   head.prepend(still('rips', { scale: 2, dir: 7.6, crop: [0.2, 0.12, 0.6, 0.6] }));
   w.append(head);
   if (!G.shop.items.length) w.append(el('<div class="note">Sold out. He brings new things each time you reach a new floor.</div>'));
-  G.shop.items.forEach((k) => {
+  // what somebody needs comes first
+  const wanted = G.shop.items.filter((k) => LS.bestFor(G, k));
+  [...wanted, ...G.shop.items.filter((k) => !wanted.includes(k))].forEach((k) => {
     const b = LS.bestFor(G, k),
       row = itemRow(k, b ? `Best for ${name(b.h.job)}${b.w === 'up' ? `, better than the ${GEAR[b.h.gear[slotOf(k)]][0]}` : ''}` : 'Nobody needs this right now', buyBtn(k, b && b.h));
-    if (b) row.classList.add('hot');
+    row.classList.add(b ? 'hot' : 'meh');
     w.append(row);
   });
   const sp = LS.spare(G);

@@ -216,7 +216,9 @@ function film(id, then) {
 function book() {
   const c = card('<h2>Story</h2><p>Everything you have seen so far.</p><ul class="songs"></ul>', 'soft');
   Object.entries(Story.films).forEach(([id, f]) => {
-    if (!(opt.films || {})[id]) return;
+    // seen, or belongs to a floor that is already behind them
+    const n = +id.slice(1) || (Story.after[100] && ['epilogue', 'last', 'mine'].includes(id) ? 100 : 0);
+    if (!(opt.films || {})[id] && !(n && G && G.cleared.includes(n))) return;
     const li = el(`<li><span><b>${esc(f.name)}</b></span></li>`),
       back = phase === 'camp' ? () => toCamp() : title;
     li.append(button('Watch', () => film(id, back), 'btn'));
@@ -272,6 +274,13 @@ let mapBig = false,
   fogCells = null;
 function climb(f) {
   if (f) G.floor = f;
+  // before a boss there is something to see. Only the first time
+  const first = Story.before[G.floor];
+  if (first && !G.cleared.includes(G.floor) && !(G.told || {})[first]) {
+    G.told = { ...G.told, [first]: 1 };
+    save();
+    return film(first, () => climb(G.floor));
+  }
   LS.auto(G);
   save();
   B = LS.startRun(G, G.floor);
@@ -655,8 +664,8 @@ const BOSS_IS = {
     statue: 'It is guarding somebody’s sleep',
     grin: 'It has Jon’s smile',
     welcome: 'Why don’t you stay?',
-    marigold: 'She only wanted one more hour',
-    night: 'Everybody she ever kept',
+    marigold: 'Nobody gets past her',
+    night: 'It only knows how to say stay',
   },
   // what to do about a boss's move, shown under its name
   HELP = {
@@ -1610,6 +1619,58 @@ function oops(e) {
 }
 addEventListener('error', (e) => oops(e.error || e));
 
+/* ---------- the end ---------- */
+const ROLL = [
+  ['<h2>Lanternspire</h2>', 'A TYCJdev game'],
+  ['Joma', 'Still hungry'],
+  ['Jasper', 'Twelve arrows. Eleven, if anybody asks'],
+  ['Jon', 'Slept for two days'],
+  ['Luka', 'In charge'],
+  ['Liam', 'Mine'],
+  ['Lukrecia', 'Up by six. Mostly'],
+  ['Wick', 'Holder of ladders'],
+  ['Marigold', 'Lamplighter of Tallow'],
+  ['Barley, Posy, Quill, Wren and Silvie', 'Home, with the kettle on'],
+  ['Mama and Papa', 'Back by supper'],
+  ['The Long Night', 'Back this evening'],
+  ['Gregory', 'The paper bird'],
+  ['Gerald', 'The bear. Likes the left side of the bed'],
+  ['Mr. E. Rips', 'E. S. Pire'],
+  ['The Spire', 'E. S. Pire'],
+  ['Every monster', 'Very sorry about the biting'],
+  ['Every song', 'Written for these hundred floors'],
+  ['You', 'Lit the windows, all of them'],
+  ['<h2>Leave a light on</h2>', 'tycj.dev'],
+];
+// after floor 100: what everybody did next, one last morning, the names, and somebody with a spoon
+function credits(then) {
+  const mine = () => film('mine', then);
+  film('epilogue', () =>
+    film('last', () => {
+      const d = el(`<section id="roll"><div>${ROLL.map(([a, b]) => `<p>${a}<small>${b}</small></p>`).join('')}</div></section>`),
+        t0 = performance.now();
+      let gone = 0;
+      const out = () => {
+        if (gone) return;
+        gone = 1;
+        d.remove();
+        mine();
+      };
+      d.append(button('Skip', out, 'skip'));
+      document.body.append(d);
+      Snd.music('ending', true);
+      const box = d.firstChild,
+        roll = () => {
+          if (gone) return;
+          const y = ((performance.now() - t0) / 1000) * 58;
+          box.style.transform = `translateY(${-y}px)`;
+          y > box.offsetHeight + innerHeight ? out() : requestAnimationFrame(roll);
+        };
+      roll();
+    }),
+  );
+}
+
 /* ---------- the report ---------- */
 function report() {
   $('#over').onclick = null;
@@ -1628,8 +1689,7 @@ function report() {
     scene = won && (res.first ? Story.after[run.f] : '');
   if (scene && !run.told) {
     run.told = 1;
-    return film(scene, () => {
-      if (end) return credits();
+    const back = () => {
       B = run;
       phase = 'run';
       document.body.className = 'run';
@@ -1637,7 +1697,8 @@ function report() {
       if (glOk) V.setWorld(world), fogNow(true);
       Snd.music('cleared', true);
       report();
-    });
+    };
+    return film(scene, () => (end ? credits(back) : back()));
   }
   const opened = [];
   if (now > before) G.heroes.forEach((h) => LS.skillsOf(h).forEach(([k, at]) => at > before && at <= now && opened.push(k)));

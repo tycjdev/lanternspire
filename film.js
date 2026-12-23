@@ -96,7 +96,7 @@
       }
       if (this.a < 0.02) return null;
       const m = this.type === 'mender' && !this.feet;
-      return { type: this.type, x: this.x, y: this.z, Y: V.groundY(this.x, this.z), lift: this.la + (m ? 0.1 + sin(on.t * 1.8) * 0.04 : 0) + (mv && this.hop ? Math.abs(sin(this.w * 12.6)) * 0.12 : 0), yaw: this.yaw, anim, t, a: this.a, flash: this.flash || 0, flashC: [1, 1, 1], scale: this.scale, pal: V.pal((this.swap ? 'f' + this.id : 'h') + this.type, this.type, this.swap), dim: this.dim ?? 1 };
+      return { type: this.type, x: this.x, y: this.z, Y: V.groundY(this.x, this.z), lift: this.la + (m ? 0.1 + sin(on.t * 1.8) * 0.04 : 0) + (mv && this.hop ? Math.abs(sin(this.w * 12.6)) * 0.12 : 0), yaw: this.yaw, anim, t, a: this.a, flash: this.flash || 0, flashC: this.flashC || [1, 1, 1], scale: this.scale, pal: V.pal((this.swap ? 'f' + this.id : 'h') + this.type, this.type, this.swap), dim: this.dim ?? 1 };
     }
   }
 
@@ -114,6 +114,7 @@
     S.map1 = (m) => setMap(S, m);
     V.size(innerWidth, innerHeight);
     film.set(S);
+    document.body.classList.toggle('memory', !!film.memory);
     $('#film').innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="cap"></div><div class="line"></div>';
     const b = document.createElement('button');
     b.className = 'skip';
@@ -135,6 +136,7 @@
     const S = on;
     if (!S) return;
     on = null;
+    document.body.classList.remove('memory');
     $('#film').onclick = null;
     $('#film').innerHTML = '';
     S.done && S.done();
@@ -149,7 +151,7 @@
     const all = S.said % 4 === 1,
       k = all ? 0.15 : 0.62,
       side = a.x > S.g[0] ? 1 : -1;
-    glide(S, [S.g[0] + (a.x - S.g[0]) * k, S.g[1] + (a.z - S.g[1]) * k, (all ? 0.75 : 0.8 * a.scale + 0.05) + a.la * 0.5, (all ? S.g[2] : 5.6 + Math.max(0, a.scale - 1) * 3) , (S.g[3] || 0) + side * (all ? 0.12 : 0.26), all ? 0.24 : 0.16], 1.3);
+    glide(S, [S.g[0] + (a.x - S.g[0]) * k, S.g[1] + (a.z - S.g[1]) * k, (all ? 0.75 : 0.8 * (a.tall || a.scale) + 0.05) + a.la * 0.5, (all ? S.g[2] : 5.6 + Math.max(0, (a.tall || a.scale) - 1) * 3) , (S.g[3] || 0) + side * (all ? 0.12 : 0.26), all ? 0.24 : 0.16], 1.3);
   }
   function glide(S, to, d) {
     S.from = S.c.slice();
@@ -201,14 +203,15 @@
         d.lastChild.textContent = text;
         if (p.face) {
           const c = Spr.still(p.face, { scale: 2, dir: 7.6, crop: p.crop || [0.24, 0.24, 0.52, 0.52], swap: p.swap });
+          if (p.css) c.style.filter = p.css;
           L.append(c);
         }
         L.append(d);
       }
-      C.className = 'cap' + (s.cap ? ' on' : '');
+      C.className = 'cap' + (s.low ? ' low' : '') + (s.cap ? ' on' : '');
       if (s.cap) C.innerHTML = s.cap;
     }
-    S.len = s.d ?? (s.say ? 1.7 + s.say[1].length * 0.052 : 1);
+    S.len = s.d ?? s.len ?? (s.say ? 1.7 + s.say[1].length * 0.052 : 1);
   }
   function frame(dt) {
     const S = on;
@@ -247,13 +250,13 @@
   const lantern = (who, S, side = 0.42) => {
     // held by somebody, or standing at a place
     const at = () => {
-      const h = Array.isArray(who) ? null : S.cast[typeof who === 'string' ? who : 'lamp'];
-      if (!h) return [who[0], who[1], who[2] || 0];
+      const h = Array.isArray(who) ? null : typeof who === 'function' ? who() : S.cast[typeof who === 'string' ? who : 'lamp'];
+      if (!h) return Array.isArray(who) ? [who[0], who[1], who[2] || 0] : [0, 0, -99];
       return [h.x + cos(h.yaw) * side + sin(h.yaw) * 0.25, h.z - sin(h.yaw) * side + cos(h.yaw) * 0.25, 0.32 + h.la];
     };
     S.lights.push((s, f) => {
       const [x, z, y] = at();
-      return { x, y: z, r: 5, i: 1.05 * f * (s.glowK ?? 1), c: [1.35, 0.92, 0.5], h: 0.5 + y };
+      return { x, y: z, r: 5, i: (y < -9 ? 0 : 1.05) * f * (s.glowK ?? 1), c: [1.35, 0.92, 0.5], h: 0.5 + y };
     });
     S.things.push((s, o) => {
       const [x, z, y] = at(),
