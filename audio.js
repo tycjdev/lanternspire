@@ -789,6 +789,8 @@
         note(70, T(), 0.9, 0.12, 'sawtooth', { to: 48, lp: 260 });
         note(98, T() + 0.8, 0.3, 0.2, 'sine', { to: 40 });
       },
+      // a small question: two notes going up
+      ask: () => [74, 81].forEach((n, i) => note(hz(n), T() + 0.3 + i * 0.2, 1, 0.07, 'triangle', { wet: 1 })),
       sit: () => note(300, T(), 0.25, 0.04, 'triangle', { to: 180 }),
       pour: () => [0, 0.06, 0.12].forEach((d, i) => note(500 + i * 90, T() + d, 0.1, 0.025, 'sine', { to: 300 })),
       snuff: () => {

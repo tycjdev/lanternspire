@@ -6,7 +6,7 @@ const V = View,
   { sin, cos, PI, hypot, min, max, round, floor, abs, atan2 } = Math,
   clamp = (v, a, b) => max(a, min(b, v));
 const KEY = 'lanternspire2',
-  VER = '0.2.0',
+  VER = '0.2.1',
   still2 = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G = null,
   B = null,
@@ -780,6 +780,9 @@ function banner(a, b, d = 2) {
 
 /* ---------- found the way up: go, or stay? ---------- */
 function askUp() {
+  // the music stops and waits too, so nobody misses that it is their turn
+  Snd.music(null);
+  sfx('ask');
   const L = B.ask,
     hs = B.u.filter((u) => !u.team),
     up = hs.filter((u) => !u.out),
@@ -800,6 +803,7 @@ function askUp() {
 }
 function pickUp(k) {
   shut();
+  if (k === 'clear') Snd.music(FLOORS[B.f].boss ? 'boss' : 'climb', true);
   B.choose(k);
   controls();
 }
