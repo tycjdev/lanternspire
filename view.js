@@ -480,9 +480,17 @@ void main(){if(uK==0){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=texture(uA,vQ+(vec2(
     });
     upload(m);
   }
-  function sheet(type) {
-    if (sheets[type]) return sheets[type];
-    const s = Spr.sheet(type),
+  // look: a hat and a cape. Only one extra sheet for each hero is kept
+  function sheet(type, look) {
+    const id = look ? type + '#' + look : type;
+    if (sheets[id]) return sheets[id];
+    if (look)
+      for (const o in sheets)
+        if (o.startsWith(type + '#')) {
+          gl.deleteTexture(sheets[o].tex);
+          delete sheets[o];
+        }
+    const s = Spr.sheet(type, look),
       t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -494,7 +502,7 @@ void main(){if(uK==0){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=texture(uA,vQ+(vec2(
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     s.tex = t;
     s.data = null;
-    return (sheets[type] = s);
+    return (sheets[id] = s);
   }
   function pal(key, type, swap) {
     let r = palRow[key];
@@ -889,7 +897,7 @@ void main(){if(uK==0){vec3 c=vec3(0);for(int i=0;i<4;i++)c+=texture(uA,vQ+(vec2(
     gl.activeTexture(gl.TEXTURE0);
     if (mode === 3) gl.depthFunc(gl.GREATER);
     for (const s of us) {
-      const S = sheet(s.type),
+      const S = sheet(s.type, s.look),
         d = Spr.DEF[s.type],
         sc = PX * (s.scale || 1);
       let R,

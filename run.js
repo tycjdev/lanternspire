@@ -2007,7 +2007,7 @@
     }
   }
   // how much tougher monsters get, per floor: [health, damage]
-  LS.SCALE = [null, [2, 2.5], [2.6, 3.5], [3.5, 4.8], [4.4, 6], [5.3, 6.9], [5.8, 7.2], [6.4, 7.6], [6.8, 7.3], [8, 8.2], [7.4, 5.2]];
+  LS.SCALE = [null, [2, 2.5], [2.6, 3.5], [3.5, 4.8], [4.4, 6], [5.3, 6.9], [5.8, 7.2], [6.4, 7.6], [6.8, 7.3], [8, 8.2], [10, 7]];
   for (let f = 11; f <= 100; f++) LS.SCALE[f] = (LS.SCALES && LS.SCALES[f - 11]) || [2 + f * 0.6, 2 + f * 0.6];
   LS.GROW = 0.05; // health and attack gained per level
   LS.RAGE = 5.2; // how much of a big move one normal hit charges

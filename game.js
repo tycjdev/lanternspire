@@ -6,7 +6,7 @@ const V = View,
   { sin, cos, PI, hypot, min, max, round, floor, abs, atan2 } = Math,
   clamp = (v, a, b) => max(a, min(b, v));
 const KEY = 'lanternspire2',
-  VER = '1.0.0',
+  VER = '1.1.0',
   still2 = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G = null,
   B = null,
@@ -95,6 +95,14 @@ const swapOf = (gear) => {
   if (gear && gear.armor) o.plate = lookOf(gear.armor)[1];
   return o;
 };
+// everything a hero has on: the colours of their gear, and whatever they bought just for fun
+const dressed = (job) => {
+  const h = G && G.heroes.find((q) => q.job === job),
+    l = (G && G.look && G.look[job]) || {},
+    lamp = job === 'warden' && G && G.lamp && G.lamp !== 'warm' ? { glow: [LS.LAMPS[G.lamp][4], { glow: 1 }] } : {},
+    c = l.cape && LS.CAPES[l.cape];
+  return { swap: { ...swapOf(h && h.gear), ...lamp, ...Spr.dressSwap(l.hat, c && c.slice(3, 5)) }, look: l.hat || l.cape ? `${l.hat || ''}|${l.cape ? 1 : ''}` : undefined };
+};
 // some monsters are drawn from other pictures: paper animals by their shape, copies and shadows from whoever they copy
 const FOLD = ['origami', 'origami_crane', 'origami_hedgehog', 'origami_giraffe'],
   ALTS = { better: { c: [0.72, 0.95, 1], k: 0.42, css: 'saturate(.35) brightness(1.35) hue-rotate(150deg)' }, copy2: 0, echo: { c: [0.07, 0.05, 0.16], k: 0.72, css: 'brightness(.42) saturate(.6)' }, dark: { c: [0.07, 0.05, 0.16], k: 0.72, css: 'brightness(.42) saturate(.6)' } };
@@ -117,7 +125,7 @@ const stills = {},
     c.setAttribute('aria-hidden', 'true');
     return c;
   };
-const bust = (h, px) => still(h.job, { scale: 2, dir: 7.6, crop: [0.27, 0.28, 0.46, 0.46], swap: swapOf(h.gear) }, px ? `width:${px}px` : '');
+const bust = (h, px) => still(h.job, { scale: 2, dir: 7.6, crop: ((G.look || {})[h.job] || {}).hat ? [0.22, 0.12, 0.58, 0.58] : [0.27, 0.28, 0.46, 0.46], ...dressed(h.job) }, px ? `width:${px}px` : '');
 const mface = (k, px = 40) => still(artOf({ team: 1, type: k }), { scale: 2, dir: 7.6, anim: 'idle' }, `width:${px}px;${ALTS[k] ? 'filter:' + ALTS[k].css : ''}`);
 const ico = (k) => {
   const [p, t] = lookOf(k);
@@ -302,6 +310,7 @@ function climb(f) {
   doneBig = {};
   seenMix = {};
   nextIdle = clock + 9;
+  fedN = 0;
   paused = lastBoss = mapBig = false;
   V.parts.length = 0;
   size();
@@ -713,7 +722,7 @@ function cutIn(o, d) {
   c.innerHTML = '';
   c.className = o.foe ? 'foe' : '';
   const h = !o.foe && G.heroes.find((q) => q.job === o.type);
-  c.append(h ? still(o.type, { scale: 3, dir: 7.7, anim: o.type === 'warden' || o.type === 'dancer' ? 'atk' : 'cast', t: 0.35, crop: [0.18, 0.12, 0.64, 0.64], swap: swapOf(h.gear) }) : still(o.art || artOf({ team: 1, type: o.type }), { scale: 3, dir: 7.7, anim: 'atk', t: 0.2 }, ALTS[o.type] ? 'filter:' + ALTS[o.type].css : ''));
+  c.append(h ? still(o.type, { scale: 3, dir: 7.7, anim: o.type === 'warden' || o.type === 'dancer' ? 'atk' : 'cast', t: 0.35, crop: [0.18, 0.06, 0.64, 0.7], ...dressed(h.job) }) : still(o.art || artOf({ team: 1, type: o.type }), { scale: 3, dir: 7.7, anim: 'atk', t: 0.2 }, ALTS[o.type] ? 'filter:' + ALTS[o.type].css : ''));
   c.append(el(`<div><small>${esc(o.who)}</small><b>${esc(o.move)}</b></div>`));
   void c.offsetWidth;
   c.classList.add('on');
@@ -1104,14 +1113,14 @@ function events() {
         break;
       }
       case 'unseal':
-        banner('The door is free', '', 2);
+        banner('The way up is free!', 'It’s ' + FLOORS[b.f].find, 2.4);
         break;
       case 'full':
         banner('The whole floor is clear!', 'Back to the way up', 2.4);
         sfx('gift');
         break;
       case 'spot':
-        if (e.what === 'stairs') {
+        if (e.what === 'stairs' && !FLOORS[b.f].boss) {
           banner('There’s the way up!', 'It’s ' + FLOORS[b.f].find, 2);
           sfx('gift');
         }
@@ -1164,9 +1173,13 @@ function bigFx(e, u) {
   if (e.type === 'bell') add({ k: 'thing', m: 'bigBell', t: T, d: 1.7, f: (p) => [u.px, 1.9 + 5 * (1 - clamp(p / 0.3, 0, 1)) ** 2, u.py, 0.4, p > 0.88 ? (1 - p) * 8 : 1, p > 0.3 ? sin((p - 0.3) * 16) * 0.45 * (1 - p) : 0] });
 }
 // the others chat a little on the way
+let fedN = 0;
 function chatter() {
   if (!B || B.mode !== 'walk' || B.done || clock < nextIdle || bubbles.length) return;
-  const l = Words.idle(B.f, B.heroes().map((u) => u.type));
+  const up = B.heroes().map((u) => u.type),
+    // two remarks about supper, if there was a good one
+    ate = LS.isFed(G) && B.f < 98 && fedN < 2 && LS.FULL.map(Words.talk).filter((q) => q.every(([j]) => up.includes(j))),
+    l = ate && ate.length ? ate[(G.feasts + fedN++ * 2) % ate.length] : Words.idle(B.f, up);
   nextIdle = clock + 8 + Math.random() * 7;
   if (!l) return;
   l.forEach(([job, t], i) => setTimeout(() => B && !B.done && B.mode === 'walk' && say(B.u.find((q) => q.type === job && !q.out), t, 3), i * 2100));
@@ -1278,7 +1291,9 @@ function unitView(u, T, dt, q) {
   if (u.wet > T && Math.random() < dt * 3) V.puff({ x: x + (Math.random() - 0.5) * 0.4, y: V.groundY(x, y) + 0.7, z: y, vy: -0.2, g: 3, c: [0.5, 0.8, 1], s: 0.05, l: 0.4 });
   if (u.burn > T && Math.random() < dt * 12) V.puff({ x: x + (Math.random() - 0.5) * 0.4, y: V.groundY(x, y) + 0.3 + Math.random() * 0.4, z: y, vy: 1, c: [1, 0.55, 0.2], add: 1, s: 0.09, l: 0.4 });
   const art = artOf(u),
-    sw = hero ? swapOf((G.heroes.find((h) => h.job === u.type) || {}).gear) : undefined,
+    // copies in the mirror wear whatever you wear
+    dr = hero || HEROES[art] ? dressed(art) : {},
+    sw = hero ? dr.swap : dr.look ? { ...dr.swap, weapon: undefined, plate: undefined } : undefined,
     // during a close-up everybody else falls into shadow
     star = !shot || shot.t > shot.a || shot.u === u;
   // nobody stands in front of the star
@@ -1289,9 +1304,14 @@ function unitView(u, T, dt, q) {
       c = abs((x - shot.u.px) * dz - (y - shot.u.py) * dx);
     if (p > 0 && c < 1.3) a *= 0.12;
   }
-  return { type: art, x, y, Y: V.groundY(x, y), lift, yaw: v.yaw, anim, t, a, flash, flashC: u.tint || (u.team ? [1, 0.95, 0.85] : [1, 0.5, 0.45]), scale: (SIZE[u.type] || 1) * (u.big1 || 1) * (u.egg && u.type !== 'echo' && u.type !== 'grin' ? 0.8 : 1), pal: V.pal(hero ? 'h' + u.type : 'm' + art, art, sw), fly: !!(M && M.fly), dim: star ? 1 : 0.4 };
+  return { type: art, look: dr.look, x, y, Y: V.groundY(x, y), lift, yaw: v.yaw, anim, t, a, flash, flashC: u.tint || (u.team ? [1, 0.95, 0.85] : [1, 0.5, 0.45]), scale: (SIZE[u.type] || 1) * (u.big1 || 1) * (u.egg && u.type !== 'echo' && u.type !== 'grin' ? 0.8 : 1), pal: V.pal(hero ? 'h' + u.type : 'm' + art, art, sw), fly: !!(M && M.fly), dim: star ? 1 : 0.4 };
 }
-const WARM = [1.35, 0.92, 0.5],
+// the colour of the lantern. Every crayon goes slowly round all of them
+const lampC = () => {
+  const c = LS.LAMPS[(G && G.lamp) || 'warm'][3];
+  return c || [0, 2.1, 4.2].map((o) => 1 + 0.36 * cos(clock * 0.35 + o));
+};
+const
   SIZE = { keeper: 1.45, queen: 1.25, brute: 1.15, cook: 1.45, hedge: 1.55, worm: 1.45, hush: 1.4, statue: 1.75, grin: 1.5, welcome: 1.25, marigold: 1.05, night: 1.9, echo: 1.25 };
 let gustNow = null;
 function lights() {
@@ -1303,7 +1323,7 @@ function lights() {
   (B.L || []).forEach((q) => {
     const v = q.lantern && B.bearer ? vis[B.bearer.id] : null;
     if (q.pin && world.env.night < 0.5) return;
-    l.push({ x: v ? v.x : q.x, y: v ? v.y : q.y, r: q.lantern ? q.r + 0.6 : q.r, i: f * n * (q.lantern ? 1.1 : q.pin ? 0.35 : 0.9), c: WARM, h: 1.25 });
+    l.push({ x: v ? v.x : q.x, y: v ? v.y : q.y, r: q.lantern ? q.r + 0.6 : q.r, i: f * n * (q.lantern ? 1.1 : q.pin ? 0.35 : 0.9), c: q.lantern || q.pin ? lampC() : [1.35, 0.92, 0.5], h: 1.25 });
   });
   if (shot) l.push({ x: vis[shot.u.id]?.x ?? shot.u.px, y: vis[shot.u.id]?.y ?? shot.u.py, r: 2.6, i: 0.8, c: shot.foe ? [1.3, 0.4, 0.5] : [1.2, 1, 0.7], h: 1.2 });
   if (B.stairsSeen) l.push({ x: B.fl.stairs.x, y: B.fl.stairs.y, r: 2.2, i: 0.6, c: [1.2, 0.95, 0.6], h: 1.4 });
@@ -1761,7 +1781,7 @@ function report() {
     ${end ? '<p>That was the last floor. You can play any of the hundred again from camp.</p>' : ''}
     <div class="acts"></div>`);
   const cast = el('<div class="cast"></div>');
-  G.heroes.forEach((h, i) => cast.append(still(h.job, { scale: 2, dir: i < 3 ? 0.5 : 7.5, anim: won ? 'win' : 'down', t: won ? 0.5 : 0.99, swap: swapOf(h.gear) })));
+  G.heroes.forEach((h, i) => cast.append(still(h.job, { scale: 2, dir: i < 3 ? 0.5 : 7.5, anim: won ? 'win' : 'down', t: won ? 0.5 : 0.99, ...dressed(h.job) })));
   c.prepend(cast);
   res.items.forEach((k) => c.querySelector('.got').append(itemRow(k, '')));
   const a = c.querySelector('.acts');

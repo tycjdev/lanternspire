@@ -69,6 +69,7 @@
   }
   // saves from before the tower was finished
   function migrate(G) {
+    if (LS.setup) LS.setup(G);
     G.embers = G.embers || 0;
     G.gifts = G.gifts || {};
     G.prizes = G.prizes || [];
@@ -356,8 +357,8 @@
       mons: kinds.map((k) => ({ k, name: MON[k].name, text: MON[k].text, good: MON[k].weak ? LIKES[MON[k].weak] : null, bad: MON[k].tough ? LIKES[MON[k].tough] : null })),
     };
   }
-  // every time a floor beats them they know it a little better: 3% stronger and 3% tougher there for each loss, up to 30%
-  const learned = (G, f) => Math.min(10, (G.falls && G.falls[f]) || 0);
+  // every time a floor beats them they know it a little better: 3% stronger and 3% tougher there for each loss, up to 60%
+  const learned = (G, f) => Math.min(20, (G.falls && G.falls[f]) || 0);
   const camp = (G, policy) => ({
     learned: learned(G, G.floor),
     lvl: level(G), heroes: G.heroes, orders: G.orders, pocket: G.pocket && G.gold >= SUPPLY[G.pocket][1] ? G.pocket : null, bless: blessings(G), prize: G.prizes.includes(G.floor) ? null : LS.prizeOf(G.seed, G.floor), policy });
@@ -528,9 +529,9 @@
     } else {
       head = run.why === 'time' ? 'The party got lost and tired' : `Everyone sat down on floor ${run.f}`;
       const d = s.firstDown;
-      if (d) lines.push(`${nm(d.type)} sat down first, worn out by ${d.by === 'Spikes' ? 'hidden spikes' : an(d.by)}${d.dark ? ' in the dark' : ''}.`);
+      if (d) lines.push(`${nm(d.type)} sat down first, worn out by ${d.by === 'Spikes' ? 'hidden spikes' : d.by === 'Helping' ? 'taking hits for everybody else' : an(d.by)}${d.dark ? ' in the dark' : ''}.`);
       lines.push(`They know this floor better now: ${learned(G, run.f) * 3}% stronger and tougher next time.`);
-      if (top && (!d || top[0] !== d.by)) lines.push(`Most of the damage came from ${isName(top[0]) ? top[0] : top[0] + (top[0].endsWith('s') ? '' : 's')}.`);
+      if (top && top[0] !== 'Helping' && (!d || top[0] !== d.by)) lines.push(`Most of the damage came from ${isName(top[0]) ? top[0] : top[0] + (top[0].endsWith('s') ? '' : 's')}.`);
     }
     return { head, lines, tip: res.won ? null : suggest(G, run), top: top ? top[0] : null, topTip: top ? tipFor(top[0]) : null };
   }
@@ -558,7 +559,7 @@
     if (G.orders.mood === 'brave' && !FLOORS[run.f].boss) o.push({ t: 'Set the walk to “Careful”, so they go around what they can.', do: { orders: { mood: 'careful' } } });
     if (l >= 2) (sk('warden', 'iron'), sk('mender', 'ward'));
     if (G.pocket !== 'tea') o.push({ t: 'Put Wake-up tea in the pocket.', do: { pocket: 'tea' } });
-    return o[0] || { t: 'Go again. The floor will be laid out differently.', do: null };
+    return o[0] || { t: FLOORS[run.f].boss ? 'Go again. The boss is the same, but the party knows it better now.' : 'Go again. The floor will be laid out differently.', do: null };
   }
   function apply(G, d) {
     if (!d) return;

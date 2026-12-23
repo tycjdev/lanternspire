@@ -571,7 +571,7 @@
         if (hs.length > 3 && rdy(R, u, 'fold', 19, 8)) {
           R.show(u, 'Fold');
           const l = LS.shuffle(R.r, hs.slice());
-          l.forEach((h, i) => { if (R.iscc(h, 'push')) return; const x = R.fl.rooms[4].cx + (i % 2 ? 5 : -5) + (R.r() - 0.5) * 2, y = R.fl.rooms[4].cy + 2 + (R.r() - 0.5) * 5; R.free(x, y) && R.jumpTo(h, x, y, 0.5); });
+          l.forEach((h, i) => { if (R.iscc(h, 'push')) return; const x = R.fl.rooms[R.fl.topRoom].cx + (i % 2 ? 5 : -5) + (R.r() - 0.5) * 2, y = R.fl.rooms[R.fl.topRoom].cy + 2 + (R.r() - 0.5) * 5; R.free(x, y) && R.jumpTo(h, x, y, 0.5); });
           return wait(R, u, 1.4);
         }
         if (rdy(R, u, 'hold', 9, 4)) {
@@ -627,7 +627,7 @@
     better: {
       born(R, u) {
         JOBS.forEach((j, i) => {
-          const m = i ? R.mon('better', R.fl.rooms[4].cx + (i - 2.5) * 1.7, R.fl.rooms[4].cy - 2 + (i % 2) * 1.6, 0) : u;
+          const m = i ? R.mon('better', R.fl.rooms[R.fl.topRoom].cx + (i - 2.5) * 1.7, R.fl.rooms[R.fl.topRoom].cy - 2 + (i % 2) * 1.6, 0) : u;
           m.main = 1;
           m.copy = j;
           m.name = 'The other ' + HEROES[j].name;

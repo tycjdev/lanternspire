@@ -1677,6 +1677,66 @@
       },
     },
   };
+  /* ---------- dressing up: hats and capes that go on any hero. Each hat is [its three colours, how to draw it] ----------
+     h(x, y, z) is a place on the head, H is the way the hat leans */
+  const HAT = {
+    straw: [['#e8c777', '#c9a14e', '#d8374a'], (P, a, b, c, h, H) => (P.ell(b, h(0, 4.4, -0.6), [12, 1.1, 11.4], H), P.ell(a, h(0, 5, -0.6), [11.6, 1, 11], H), P.ell(a, h(0, 7, -0.6), [6.6, 4, 6.6], H), P.ell(c, h(0, 5.9, -0.6), [7, 1.1, 7], H))],
+    flowers: [['#6aa84f', '#ff9db4', '#ffe27a'], (P, a, b, c, h) => { ring(P, a, h, 7.4, 4.4, 1); for (let i = 0; i < 9; i++) { const n = (i / 9) * 6.283; P.ell(i % 2 ? b : c, h(sin(n) * 7.8, 4.8, cos(n) * 7.6 - 0.6), [1.7, 1.5, 1.7]); } }],
+    party: [['#58a6e8', '#ffe27a', '#ff6f91'], (P, a, b, c, h) => { P.limb(a, h(0, 5.4, -0.4), h(0, 15, -1.6), 4.8, 0.8); P.ell(c, h(0, 15.4, -1.6), [1.9, 1.9, 1.9]); for (const [x, y, z] of [[-2, 8, 3], [2.4, 7, 3], [0.4, 10.6, 2]]) P.ell(b, h(x, y, z), [1, 1, 0.9]); }],
+    bobble: [['#d8433f', '#fff1dc', '#fff1dc'], (P, a, b, c, h, H) => (P.ell(a, h(0, 4.6, -0.6), [8, 6.4, 7.8], H, (u) => u[1] < -0.2), P.ell(b, h(0, 3.8, -0.6), [8.7, 1.6, 8.4], H), P.ell(c, h(0, 11.6, -1), [2.7, 2.7, 2.7]))],
+    ears: [['#4a4152', '#ff9db4', '#4a4152'], (P, a, b, c, h) => { ring(P, a, h, 7.6, 3.6, 0.7, 1); for (const g of [-1, 1]) (P.limb(a, h(g * 4.8, 4.6, 0), h(g * 6.4, 10.6, 0), 2.9, 0.5), P.limb(b, h(g * 4.9, 5.4, 1.5), h(g * 6.1, 8.6, 1.1), 1.5, 0.4)); }],
+    duck: [['#ffd23f', '#f58a2c', '#2a1b33'], (P, a, b, c, h) => { P.ell(a, h(0, 8, -1), [4.6, 3, 5]); P.limb(a, h(0, 8.6, -5), h(0, 10.4, -6.6), 1.8, 0.6); P.ell(a, h(0, 12, 1.8), [3, 3, 3]); P.ell(b, h(0, 11.4, 5), [1.6, 0.7, 1.4]); for (const g of [-1, 1]) (P.ell(c, h(g * 1.5, 12.8, 4.2), [0.65, 0.8, 0.6]), P.ell(a, h(g * 4.2, 8.4, -1.6), [1.2, 2, 3])); }],
+    chef: [['#ffffff', '#e9e4dc', '#ffffff'], (P, a, b, c, h) => { P.limb(b, h(0, 4.8, -0.6), h(0, 8.6, -0.8), 6.4, 6.4); for (let i = 0; i < 6; i++) { const n = i * 1.047; P.ell(a, h(sin(n) * 4, 11, cos(n) * 4 - 0.8), [3.7, 3.3, 3.7]); } P.ell(a, h(0, 12.6, -0.8), [4.4, 3, 4.4]); }],
+    frog: [['#63b04e', '#dff0b8', '#2a1b33'], (P, a, b, c, h) => { P.ell(a, h(0, 7.6, -0.4), [5.4, 2.9, 5]); P.ell(b, h(0, 7, 2.6), [3.8, 1.5, 2.4]); for (const g of [-1, 1]) (P.ell(a, h(g * 2.6, 10.6, 1.4), [1.8, 1.9, 1.8]), P.ell(c, h(g * 2.7, 10.9, 2.8), [0.9, 1.1, 0.7]), P.ell(a, h(g * 5.2, 6.4, -1), [1.8, 1.4, 3.2])); }],
+    pancakes: [['#e0a458', '#f6d9a0', '#ffe98a'], (P, a, b, c, h, H) => { for (let i = 0; i < 4; i++) (P.ell(b, h((i % 2) * 0.8 - 0.4, 5.6 + i * 2, -0.6), [7.6 - i * 0.3, 1.1, 7.4 - i * 0.3], H), P.ell(a, h((i % 2) * 0.8 - 0.4, 6.3 + i * 2, -0.6), [7.3 - i * 0.3, 0.9, 7.1 - i * 0.3], H)); P.box(c, h(0, 13.8, -0.6), [1.7, 0.9, 1.7]); }],
+    top: [['#3a3348', '#2a2436', '#b0303f'], (P, a, b, c, h, H) => (P.ell(b, h(0, 4.8, -0.6), [9.8, 1, 9.4], H), P.limb(a, h(0, 5.4, -0.6), h(0, 14, -1.4), 5.4, 5.9), P.limb(c, h(0, 6.2, -0.6), h(0, 7.4, -0.8), 6, 6))],
+    teapot: [['#7fb8d8', '#fff1dc', '#e6b23e'], (P, a, b, c, h) => { P.ell(a, h(0, 9, -0.6), [6, 4.8, 6]); P.ell(b, h(0, 8.6, -0.6), [6.25, 1, 6.25]); P.ell(b, h(0, 13.2, -0.6), [3.2, 1, 3.2]); P.ell(c, h(0, 14.8, -0.6), [1.2, 1.2, 1.2]); P.limb(a, h(5, 8, 0), h(9, 11.6, 0), 1.7, 1); P.limb(b, h(-5.4, 11, -0.6), h(-9, 9.6, -0.6), 0.9); P.limb(b, h(-9, 9.6, -0.6), h(-5.6, 6.6, -0.6), 0.9); }],
+    halo: [[['#ffe9a0', { glow: 1 }], '#ffe9a0', '#ffffff'], (P, a, b, c, h) => { let l = null; for (let i = 0; i <= 14; i++) { const n = 0.9 + i * 0.33, p = h(cos(n) * 4.4, 13.6 + sin(n) * 4.4, -0.6); if (l) P.limb(a, l, p, 0.4 + 1.5 * sin((i / 14) * 3.14)); l = p; } }],
+    nest: [['#8a6236', '#a87c48', '#9fd0e8'], (P, a, b, c, h) => { ring(P, a, h, 6.4, 5.8, 1.7); ring(P, b, h, 6.8, 7.4, 1.4); P.ell(a, h(0, 6, -0.6), [5.8, 1.6, 5.8]); for (const [x, z] of [[-1.9, 0.6], [2, 0.4], [0, -2.4]]) P.ell(c, h(x, 8.4, z), [1.6, 2, 1.6]); }],
+    nightcap: [['#7f74c9', '#f3efff', '#f3efff'], (P, a, b, c, h, H) => { P.ell(b, h(0, 4.2, -0.6), [8.5, 1.6, 8.2], H); P.limb(a, h(0, 5.4, -0.6), h(1, 9.6, -2), 6.8, 4.6); P.limb(a, h(1, 9.6, -2), h(5.6, 11.4, -4), 4, 2.4); P.limb(a, h(5.6, 11.4, -4), h(9.4, 7.6, -5), 2.2, 1.1); P.ell(c, h(9.8, 6.4, -5), [2, 2, 2]); }],
+    tower: [['#b9aebf', '#6d4fa0', ['#ffd86a', { glow: 1 }]], (P, a, b, c, h) => { P.limb(a, h(0, 5, -0.6), h(0, 13.4, -0.6), 4.2, 3.6); P.ell(a, h(0, 13.4, -0.6), [4.6, 0.9, 4.6]); P.limb(c, h(0, 14, -0.6), h(0, 15.4, -0.6), 2.2, 2.2); P.limb(b, h(0, 16, -0.6), h(0, 22, -0.6), 4.8, 0.3); P.box(c, h(0, 9, 3), [0.8, 1.3, 0.6]); P.box(c, h(-3.2, 11, 0.6), [0.6, 1, 0.8]); }],
+  };
+  const ring = (P, id, h, r, y, w, half) => {
+    let l = null;
+    for (let i = 0; i <= 18; i++) {
+      const a = half ? -1.57 + (i / 18) * 3.14 : (i / 18) * 6.283,
+        p = half ? h(sin(a) * r, y + cos(a) * 3.4 - 1, -0.4) : h(sin(a) * r, y, cos(a) * r * 0.97 - 0.6);
+      if (l) P.limb(id, l, p, w);
+      l = p;
+    }
+  };
+  // what a hero takes off to make room: the wizard's hat, the pot, the paper crown, and their own capes
+  const OFF = { hat: { lamp: ['hat', 'hatd', 'band'], dancer: ['plate', 'rim', 'grip'], bell: ['crown', 'gem'], mender: ['halo'], archer: ['hood'], warden: ['plume'] }, cape: { warden: ['cape'], bell: ['plate'], archer: ['cape'] } };
+  const DRESS = ['dh1', 'dh2', 'dh3', 'dc1', 'dc2'];
+  for (const k in HERO) Object.assign(HERO[k].mats, { dh1: '#ffffff', dh2: ['#ffffff', {}], dh3: '#ffffff', dc1: '#ffffff', dc2: ['#ffffff', { glow: 0 }] });
+  // the colours for a look, ready to be added to a palette swap. cape is [colour, colour]
+  function dressSwap(hat, cape) {
+    const o = {};
+    if (hat && HAT[hat]) HAT[hat][0].forEach((c, i) => (o[DRESS[i]] = Array.isArray(c) ? c : [c, {}]));
+    if (cape) ((o.dc1 = [cape[0], {}]), (o.dc2 = [cape[1], {}]));
+    return o;
+  }
+  // look is 'hat|cape': which shapes to draw. The colours come from the palette
+  function wearLook(P, d, type, q, J, look) {
+    const [hat, cape] = look.split('|'),
+      off = new Set([...((hat && OFF.hat[type]) || []), ...((cape && OFF.cape[type]) || [])].map((n) => d.m[n]).filter(Boolean)),
+      was = {};
+    for (const f of ['ell', 'limb', 'box']) {
+      was[f] = P[f];
+      P[f] = (id, ...a) => off.has(id) || was[f].call(P, id, ...a);
+    }
+    d.wear(P, d.m, q, J);
+    for (const f in was) delete P[f];
+    if (hat && HAT[hat]) HAT[hat][1](P, d.m.dh1, d.m.dh2, d.m.dh3, J.hd, mm(J.Rh, RX(-6)));
+    if (cape) {
+      const kid = d.W && d.W.b ? d.W.b : 1,
+        w = type === 'warden' ? 6.8 : 5.4 * kid;
+      const two = { box: (id, p, s, R) => P.box(id, p, s, R) };
+      let n = 0;
+      flow({ box: (id, p, s, R) => two.box(n++ % 2 ? d.m.dc2 : d.m.dc1, p, s, R) }, d.m.dc1, J.at, [0, 10, type === 'mender' ? -9.4 : type === 'dancer' ? -7.5 : -4.6], 16 * kid, w, q, { flat: 1, a: 11, w2: w * 1.3, n: 6 });
+      P.limb(d.m.dc1, J.at(-4.2, 10.4, 0.6), J.at(4.2, 10.4, 0.6), 1.5);
+    }
+  }
   const ANIMS = { idle: 8, walk: 8, atk: 10, cast: 10, hurt: 2, down: 7, win: 6 },
     MANIMS = { idle: 8, walk: 8, atk: 10, hurt: 1, down: 7 };
   const DEF = {};
@@ -1706,20 +1766,21 @@
     });
     return o;
   }
-  function draw(P, type, anim, t, dir, pitch) {
+  function draw(P, type, anim, t, dir, pitch, look) {
     const d = DEF[type];
     P.begin(dir * 45, pitch);
     P.soft = d.hero ? d.m.skin : -1;
     if (d.hero) {
       const q = heroPose(d, anim, t),
         J = person(P, d.m, q, d.W);
-      d.wear(P, d.m, q, J);
+      if (look && look !== '|') wearLook(P, d, type, q, J, look);
+      else d.wear(P, d.m, q, J);
     } else d.draw(P, d.m, anim, t);
     return P.finish();
   }
   const TIME = (a, i, n) => (a === 'idle' || a === 'walk' || a === 'win' ? i / n : a === 'hurt' ? i : i / (n - 1));
   const COLS = 16;
-  function sheet(type) {
+  function sheet(type, look) {
     const d = DEF[type],
       c = d.cell,
       n = d.frames * 8,
@@ -1732,7 +1793,7 @@
     for (const a in d.an)
       for (let f = 0; f < d.an[a]; f++)
         for (let k = 0; k < 8; k++, i++) {
-          const px = draw(P, type, a, TIME(a, f, d.an[a]), k),
+          const px = draw(P, type, a, TIME(a, f, d.an[a]), k, undefined, look),
             X = (i % COLS) * c,
             Y = floor(i / COLS) * c;
           for (let y = 0; y < c; y++) out.set(px.subarray(y * c * 4, (y + 1) * c * 4), ((Y + y) * W + X) * 4);
@@ -1760,11 +1821,11 @@
     img[i + 2] = pal[j + 2];
     img[i + 3] = 255;
   }
-  function still(type, { anim = 'idle', t = 0, dir = 7.5, scale = 1, swap, crop } = {}) {
+  function still(type, { anim = 'idle', t = 0, dir = 7.5, scale = 1, swap, crop, look } = {}) {
     const d = DEF[type],
       w = Math.round(d.cell * scale),
       P = new Painter(w, w, scale, d.foot),
-      px = draw(P, type, anim, t, dir, 14),
+      px = draw(P, type, anim, t, dir, 14, look),
       pal = palette(type, swap),
       c = document.createElement('canvas'),
       [x0, y0, cw, ch] = (crop || [0, 0, 1, 1]).map((v) => Math.round(v * w));
@@ -1776,5 +1837,5 @@
     g.putImageData(im, -x0, -y0);
     return c;
   }
-  root.Spr = { DEF, sheet, palette, still, draw, Painter, COLS, HERO, MONS };
+  root.Spr = { HAT, dressSwap, DEF, sheet, palette, still, draw, Painter, COLS, HERO, MONS };
 })(typeof window !== 'undefined' ? window : globalThis);

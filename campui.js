@@ -190,7 +190,12 @@ function party(w) {
 function heroCard(h) {
   const H = HEROES[h.job],
     c = card(`<div class="mon"><h2>${H.name}<small>${H.role}</small></h2></div><p>${H.blurb}</p><div class="set"><b>Big move: ${BIG[h.job][0]}</b><p>${BIG[h.job][1]}. It charges as ${H.name} fights, and goes off by itself.${LS.level(G) >= LS.GREAT_AT ? ` <b>${LS.GREAT[h.job]}.</b>` : ''}</p></div>${setLine(h)}`, 'soft');
-  c.querySelector('.mon').prepend(still(h.job, { scale: 2, dir: 7.6, swap: swapOf(h.gear) }, 'width:110px'));
+  c.querySelector('.mon').prepend(still(h.job, { scale: 2, dir: 7.6, ...dressed(h.job) }, 'width:110px'));
+  if (G.top > 1) {
+    const a = el('<div class="acts"></div>');
+    a.append(button('Hats and capes', () => wardrobe(h.job)));
+    c.append(a);
+  }
   closeRow(c);
 }
 // the three pieces made for this hero, and what they do together
@@ -350,6 +355,7 @@ function shop(w) {
     d.append(go);
     w.append(d);
   }
+  rollRow(w);
   const sp = LS.spare(G);
   if (sp.length) {
     const v = sp.reduce((a, k) => a + LS.sellPrice(k), 0),
@@ -372,6 +378,7 @@ function shop(w) {
     w.append(d);
   }
   if (LS.wickHere(G)) bench(w);
+  funRows(w);
 }
 const WICKS = ['I used to put lights out. Now look at me.', 'Hold still. Not you. The sword.', 'A little hotter. There.', 'It’s not magic. It’s a very small fire and a lot of patience.', 'Who dented this? It was the baby. It’s always the baby.'];
 // Wick's bench: embers make anything stronger, up to what this part of the tower allows
@@ -414,6 +421,170 @@ function bench(w) {
     bag.append(go);
     d.append(bag);
   }
+}
+/* ---------- changing what a Rare item does: pay, look at two new ones, take one or keep the old ---------- */
+function rollRow(w) {
+  const l = LS.rollList(G);
+  if (!l.length && !G.roll) return;
+  const p = LS.rollPrice(G),
+    d = el(`<div class="autobar"><span><b>Change what a Rare item does.</b> ${G.roll ? 'He’s still holding one up. Pick what it should do.' : 'See two new effects, and take one or keep the old. A bit dearer each time, until the next new floor.'}</span></div>`),
+    go = button(G.roll ? 'Pick' : `${p} gold`, () => (G.roll ? rollPick() : rollChoose()), G.roll ? 'btn go' : 'btn');
+  go.disabled = !G.roll && G.gold < p;
+  d.append(go);
+  w.append(d);
+}
+function rollChoose() {
+  const p = LS.rollPrice(G),
+    c = card(`<h2>Which one?<small>${p} gold. The item stays just as strong.</small></h2>`, 'soft');
+  LS.rollList(G).forEach((q) =>
+    c.append(
+      itemRow(q.k, q.job ? `${name(q.job)} is wearing it` : 'In your stash', button('This one', () => {
+        if (!LS.roll(G, q.job, q.s, q.k)) return;
+        sfx('coin');
+        save();
+        rollPick();
+      }, 'btn go')),
+    ),
+  );
+  closeRow(c);
+}
+function rollPick() {
+  const q = G.roll,
+    c = card(`<h2>What should it do?<small>${q.job ? name(q.job) + '’s' : 'From your stash'}</small></h2>`),
+    done = (i) => () => {
+      LS.pickRoll(G, i);
+      if (i < 2) sfx('gift');
+      shut();
+      camp();
+    };
+  q.to.forEach((k, i) => c.append(itemRow(k, '', button('Take it', done(i), 'btn go'))));
+  c.append(itemRow(q.k, 'The way it is now', button('Keep it', done(9), 'btn')));
+}
+/* ---------- just for fun: nothing in here makes anybody stronger ---------- */
+function funRows(w) {
+  const fresh = ['hat', 'cape', 'lamp'].some((kind) => LS.onShow(G, kind).some((k) => !LS.owns(G, kind, k))),
+    s = LS.secret(G),
+    n = G.secrets || 0,
+    d = el('<section class="fun"><h3>Just for fun</h3><p>None of this makes anybody stronger. Mr. Rips says that’s the point.</p></section>'),
+    row = (t, b) => {
+      const r = el(`<div class="autobar"><span>${t}</span></div>`);
+      b.forEach((q) => r.append(q));
+      d.append(r);
+    };
+  if (G.top > 1) row(`<b>Hats, capes and lantern colours.</b> ${fresh ? 'Try them on first. Trying is free.' : 'You have everything he has brought so far.'}`, [button('Dress up', () => wardrobe(), 'btn go')]);
+  const fp = LS.feastPrice(G),
+    f = button(LS.isFed(G) ? 'Everyone’s full' : `${fp} gold`, feastCard, 'btn');
+  f.disabled = LS.isFed(G) || G.gold < fp;
+  row('<b>A feast for eight.</b> Everybody sits down and eats, and talks with their mouth full.', [f]);
+  if (s || n) {
+    const l = [];
+    if (n) l.push(button('Look', curtain, 'btn'));
+    if (s) {
+      const b = button(`${s.price} gold`, () => {
+        const q = LS.buySecret(G);
+        if (!q) return;
+        sfx('gift');
+        save();
+        secretCard(q, camp);
+      }, 'btn');
+      b.disabled = G.gold < s.price;
+      l.push(b);
+    }
+    row(`<b>Behind the curtain.</b> ${s ? 'Something old. He won’t say what, and he seems to hope you won’t ask.' : 'Empty for now. He looks relieved.'}${n ? ` You have ${n} of ${LS.SECRETS.length}.` : ''}`, l);
+  }
+  w.append(d);
+}
+function feastCard() {
+  const q = LS.feast(G);
+  if (!q) return;
+  sfx('gift');
+  save();
+  const c = card(`<h2>${q[0]}</h2><section class="fire"></section>`, 'soft');
+  Words.talk(q[1]).forEach(([job, s]) => {
+    const p = el(`<p><span><b>${name(job)}</b>${esc(s)}</span></p>`);
+    p.prepend(still(job, { scale: 2, dir: 7.6, crop: [0.24, 0.24, 0.52, 0.52] }));
+    c.querySelector('.fire').append(p);
+  });
+  const a = el('<div class="acts"></div>');
+  a.append(button('Lovely', () => (shut(), camp()), 'go'));
+  c.append(a);
+}
+const KINDS = { hat: ['Hats', () => LS.HATS], cape: ['Capes', () => LS.CAPES], lamp: ['Lantern', () => LS.LAMPS] };
+function secretCard(q, then) {
+  const [kind, k] = q[4].split(':'),
+    c = card(`<h2>${q[0]}</h2><p>${esc(q[2])}</p><div class="rips"><span><b>Mr. E. Rips</b><p>“${esc(q[3])}”</p></span></div><div class="note good">${{ hat: 'A new hat', cape: 'A new cape', lamp: 'A new lantern colour' }[kind]}: <b>${KINDS[kind][1]()[k][0]}</b>. You’ll find it under Dress up.</div>`, 'soft');
+  c.querySelector('.rips').prepend(still('rips', { scale: 2, dir: 7.6, crop: [0.2, 0.12, 0.6, 0.6] }));
+  const a = el('<div class="acts"></div>');
+  a.append(button('Thank you', () => (shut(), then()), 'go'));
+  c.append(a);
+}
+function curtain() {
+  const c = card(`<h2>From behind the curtain<small>${G.secrets} of ${LS.SECRETS.length}. Tap one to look again.</small></h2><div class="acts col"></div>`, 'soft');
+  LS.SECRETS.slice(0, G.secrets).forEach((q) => c.querySelector('.acts').append(button(`<b>${q[0]}</b>`, () => secretCard(q, curtain))));
+  closeRow(c);
+}
+// trying things on. Nothing is bought until the button at the bottom is pressed
+let fit = null;
+function wardrobe(job, keep) {
+  const was = (j) => (G.look && G.look[j]) || {};
+  if (!keep) fit = { job: job || 'warden', kind: 'hat', pick: null };
+  const at = keep && $('#over .card') ? $('#over .card').scrollTop : 0;
+  const c = card('<h2>Dress up</h2><div class="who"></div><div class="fit"><div class="big"></div><div class="note2"></div></div><div class="seg"></div><div class="rack"></div>', 'soft wear'),
+    list = KINDS[fit.kind][1](),
+    on = fit.kind === 'lamp' ? G.lamp || 'warm' : was(fit.job)[fit.kind] || null,
+    cur = fit.pick === null ? on : fit.pick || null,
+    own = !cur || LS.owns(G, fit.kind, cur);
+  const look = { ...was(fit.job) };
+  if (fit.kind !== 'lamp') look[fit.kind] = cur;
+  const pic = (l, o) => {
+    const cc = l.cape && LS.CAPES[l.cape];
+    return still(fit.job, { scale: 2, dir: 7.6, ...o, look: `${l.hat || ''}|${l.cape ? 1 : ''}`, swap: { ...swapOf(G.heroes.find((h) => h.job === fit.job).gear), ...Spr.dressSwap(l.hat, cc && cc.slice(3, 5)) } });
+  };
+  G.heroes.forEach((h) => {
+    const b = button('', () => ((fit.job = h.job), (fit.pick = null), wardrobe(0, 1)), h.job === fit.job ? 'on' : '');
+    b.append(bust(h));
+    b.setAttribute('aria-label', name(h.job));
+    b.setAttribute('aria-pressed', h.job === fit.job);
+    if (fit.kind !== 'lamp') c.querySelector('.who').append(b);
+  });
+  const big = c.querySelector('.big');
+  if (fit.kind === 'lamp') {
+    const q = LS.LAMPS[cur || 'warm'];
+    big.append(el(`<i class="flame${q[3] ? '' : ' all'}" style="--c:${q[4]}"></i>`));
+  } else big.append(pic(look, { crop: [0.1, 0.1, 0.8, 0.86] }), pic(look, { dir: 3.5, crop: [0.1, 0.1, 0.8, 0.86] }));
+  const say = c.querySelector('.note2'),
+    q = cur && list[cur];
+  say.append(el(`<b>${q ? q[0] : `${name(fit.job)}, as ${{ hat: 'usual', cape: 'usual' }[fit.kind]}`}</b>`));
+  if (!own) {
+    const b = button(`Buy for ${q[1]}`, () => {
+      if (!LS.getFancy(G, fit.kind, cur)) return;
+      LS.dress(G, fit.job, fit.kind, cur);
+      sfx('gift');
+      fit.pick = null;
+      camp();
+      wardrobe(0, 1);
+    }, 'btn go');
+    b.disabled = G.gold < q[1];
+    say.append(el(`<small>${G.gold < q[1] ? `You have ${G.gold} gold.` : `Just trying it on. You have ${G.gold} gold.`}</small>`), b);
+  } else say.append(el(`<small>${fit.kind === 'lamp' ? 'The lantern lights the whole floor in this colour.' : q ? 'Yours. Everybody can wear one, not just one hero.' : ''}</small>`));
+  Object.entries(KINDS).forEach(([k, [t]]) => c.querySelector('.seg').append(button(t, () => ((fit.kind = k), (fit.pick = null), wardrobe(0, 1)), k === fit.kind ? 'on' : '')));
+  const rack = c.querySelector('.rack');
+  [...(fit.kind === 'lamp' ? [] : [null]), ...LS.onShow(G, fit.kind)].forEach((k) => {
+    const has = !k || LS.owns(G, fit.kind, k),
+      b = button(`<em>${k ? list[k][0] : 'None'}</em><small>${has ? (k === on ? 'On' : '') : list[k][1] + ' gold'}</small>`, () => {
+        if (has) {
+          LS.dress(G, fit.job, fit.kind, k);
+          fit.pick = null;
+          sfx('pick');
+          camp();
+        } else fit.pick = k;
+        wardrobe(0, 1);
+      }, (k === cur ? 'on' : '') + (has ? '' : ' shop'));
+    b.prepend(fit.kind === 'lamp' ? el(`<i class="flame${LS.LAMPS[k][3] ? '' : ' all'}" style="--c:${LS.LAMPS[k][4]}"></i>`) : pic({ [fit.kind]: k }, fit.kind === 'hat' ? { crop: [0.22, 0.08, 0.58, 0.58] } : { dir: 3.5, crop: [0.16, 0.2, 0.68, 0.68] }));
+    rack.append(b);
+  });
+  closeRow(c);
+  c.scrollTop = at;
 }
 function plan(w) {
   const seg = (t, k, list) => {

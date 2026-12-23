@@ -1,4 +1,4 @@
-# Lanternspire v1.0.0 (private test, all 100 floors)
+# Lanternspire v1.1.0 (private test, all 100 floors)
 
 The game after Lanternguard. Six heroes climb a tower where every floor is its own little world. You get them ready at camp, press Climb, and they find their own way. When they find the way up you choose: go up with what you have, or stay and clear the floor.
 
@@ -8,6 +8,7 @@ Plain files, no build step. Run any small web server in this folder and open it,
 |---|---|
 | tower.js, data.js, scales.js | Heroes, skills, gear, monsters and the rules of all 100 floors. scales.js is measured by tune.js |
 | run.js, power.js | One climb, step by step. power.js is what every skill, item, blessing and monster does |
+| fancy.js | Hats, capes, lantern colours, feasts, the curtain, and changing Rare items |
 | camp.js | Levels, paths, shop, Wick's bench, blessings, scouting, rewards, the report |
 | words.js, words2.js | Everything the party says |
 | story.js, story2.js, film.js | The cutscenes, from the first page to the ending |

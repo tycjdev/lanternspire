@@ -71,14 +71,17 @@ function anyParty(i) {
 function climbs(from, n) {
   const bad = [];
   let runs = 0;
-  for (let i = from; i < from + n; i++) {
+  // every part takes its own share of all hundred floors
+  for (let i = from; i < from + n * PARTS; i += PARTS) {
     const f = (i % 100) + 1,
       play = () => {
-        const G = anyParty(i),
-          R = LS.startRun(G);
         let k = 0,
-          calm = 0;
+          calm = 0,
+          G,
+          R;
         try {
+          G = anyParty(i);
+          R = LS.startRun(G);
           while (!R.done && k++ < 14000) {
             const T1 = R.t;
             R.tick();
@@ -122,6 +125,6 @@ if (isMainThread) {
     });
 } else {
   const n = Math.ceil(N / PARTS),
-    c = climbs(workerData * 1000, Math.ceil(N / PARTS / 5));
+    c = climbs(workerData, Math.max(Math.ceil(300 / PARTS), Math.ceil(N / PARTS / 5)));
   parentPort.postMessage({ bad: [...floors(workerData * n, n), ...c.bad], runs: c.runs });
 }
