@@ -1,8 +1,8 @@
 /* How much tougher monsters get on floors 11 to 100: [health, damage]. Measured by tune.js, don't change by hand */
 (function (root) {
   const LS = root.LS || require('./tower.js');
-  LS.SCALES = [[12.95,13.44],
-    [16.78,17.7],
+  LS.SCALES = [[11.68,12.2],
+    [15.57,16.46],
     [15.79,16.77],
     [17.41,18.36],
     [23.98,24.15],

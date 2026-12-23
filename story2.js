@@ -382,7 +382,7 @@
       { d: 0.7, sfx: 'arrow', act: (A) => A.archer.do('atk', 0.6) },
       { d: 1.8, sfx: 'shatter', act: (A, S) => { A.other.fade(0); A.silvie.fade(1); S.pane = 1; wide(0.1, 8.6, 2)(S); } },
       'v: I only wanted to make one with no mistakes in it. It got very quiet.',
-      { d: 3, music: 'glass', act: (A, S) => { S.small = 1; A.mama.fade(1).go(G(S, 0.4, -5.2)); A.papa.fade(1).go(G(S, 1.3, -5.5)); all(A, (a) => a.look(PI)); cam(0, -3, 0.9, 7.6, 0.06, 0.16, 2.8)(S); } },
+      { d: 3, music: 'glass', act: (A, S) => { S.small = 1; A.mama.fade(1).go(G(S, 0.4, -5.2)); A.papa.fade(1).go(G(S, 1.3, -5.5)); all(A, (a) => a.look(PI)); A.lamp.go(G(S, 2.3, 0.5)); A.archer.go(G(S, 3.2, 0.8)); cam(0, -3, 0.9, 7.6, 0.06, 0.16, 2.8)(S); } },
       ['k: MAMA! PAPA!', (A, S) => A.bell.speed(4).go(G(S, 0, -3.1)), { still: 1, len: 3 }],
       { d: 1.8, act: (A, S) => { A.bell.look(PI); cam(0.2, -4, 0.7, 5, 0.12, 0.12, 1.8)(S); } },
       { d: 1.8, sfx: 'ring', act: (A) => A.bell.do('cast', 0.9) },

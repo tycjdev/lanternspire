@@ -4,6 +4,7 @@
 const fs = require('fs');
 const LS = require('./camp.js');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+require('os').setPriority(10); // stay out of the way of everything else
 const W = 12, PER = 3, TRY = +process.env.TRY || 4;
 // what part of first tries should work, for a player who buys and forges what the game suggests
 const goal = (f) => {

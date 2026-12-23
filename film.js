@@ -234,7 +234,7 @@
       [x, z, h, d, yaw, p] = S.c,
       gy = V.groundY(x, z),
       tall = innerWidth / innerHeight < 0.8 ? 0.94 : 1;
-    Object.assign(c, { x, z, y: gy + h, dist: d * tall, yaw, pitch: p, gx: x, gz: z, gh: h, gd: d * tall, gy: yaw, gp: p, k: 5, cut: S.cut ?? 0, gap: 0.6 });
+    Object.assign(c, { x, z, y: gy + h, dist: d * tall, yaw, pitch: p, gx: x, gz: z, gh: h, gd: d * tall, gy: yaw, gp: p, k: 5, cut: S.cut ?? (tall < 1 ? 0.75 : 0), gap: tall < 1 ? 1.6 : 0.6 });
     S.dim += (S.gd - S.dim) * (1 - Math.exp(-dt * 2.2));
     S.black += (S.gb - S.black) * (1 - Math.exp(-dt * 6));
     const f = 1 + sin(S.t * 9) * 0.03 + sin(S.t * 21) * 0.02,
