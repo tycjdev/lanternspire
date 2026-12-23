@@ -19,7 +19,7 @@
   const PACE = 0.27;
 
   function lootRoll(r, f, rich, coin, dark) {
-    const gold = round((5 + f * 1.7) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
+    const gold = round((4 + f * 1.1) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
     let item = null;
     if (r() < (rich ? 1 : 0.45)) {
       const tier = min(3, 1 + (f >= 4 ? 1 : 0) + (f >= 8 ? 1 : 0) + (rich && f > 1 && r() < 0.4 ? 1 : 0));
@@ -116,7 +116,7 @@
         m = {},
         b = this.bless;
       Object.values(h.gear || {}).forEach((k) => k && Object.entries(GEAR[k][4]).forEach(([a, v]) => (m[a] = (m[a] || 0) + v)));
-      const lv = 1 + (this.lvl - 1) * 0.08,
+      const lv = 1 + (this.lvl - 1) * LS.GROW,
         hp = round((j.hp * lv + (m.hp || 0)) * (b.warm ? 1.06 : 1)),
         sk = {};
       (h.on || []).forEach((k) => (sk[k] = 1));
@@ -531,7 +531,8 @@
       if (!p) return;
       p.fired = p.seen = true;
       this.st.traps++;
-      this.e('trap', { x: p.x, y: p.y });
+      this.e('trap', { x: p.x, y: p.y, dud: this.bless.boot && this.st.traps === 1 ? 1 : 0 });
+      if (this.bless.boot && this.st.traps === 1) return;
       this.hurt(u, 20 * (1 + (this.f - 1) * 0.1), null, 'Spikes');
       u.slow = this.t + 2;
     }
@@ -583,6 +584,7 @@
         for (const [a, b] of D4) if (this.canWalk(x + a, y + b) && !this.known[this.K(x + a, y + b)]) o++;
         if (!o) continue;
         let q = d[k] / 5 - o - 0.35 * hypot(x - this.fl.start.x, y - this.fl.start.y) * (clear ? 0 : 1) + (hypot(x - L.px - this.head[0] * 5, y - L.py - this.head[1] * 5) * 0.35);
+        if (this.bless.nose && !clear) q += hypot(x - this.fl.stairs.x, y - this.fl.stairs.y) * 0.45;
         if (q < fb) {
           fb = q;
           F0 = { x, y, d: d[k] / 5 };
@@ -1378,7 +1380,7 @@
           this.cache.clear();
           this.e('see', { id: u.id, type: u.type });
         }
-        const near = this.orders.mood === 'careful' && u.type !== 'keeper' ? 4 : 5.5;
+        const near = (this.orders.mood === 'careful' && u.type !== 'keeper' ? 4 : 5.5) - (this.bless.whisper ? 0.8 : 0);
         if (hs.some((h) => hyp(h, u) <= (M.front ? near - 1.5 : near) && this.los(h, u))) return this.wake(u);
         // until then they potter about near home. Husks sleep
         if (!M.front && !M.big && !u.wp && this.r() < 0.12) {
@@ -1621,7 +1623,8 @@
     }
   }
   // how much tougher monsters get, per floor: [health, damage]
-  LS.SCALE = [null, [1.5, 1.5], [1.6, 1.6], [1.8, 1.75], [2, 1.9], [2.2, 2], [2.4, 2.15], [2.65, 2.3], [2.9, 2.4], [3.1, 2.55], [3.4, 2.7]];
+  LS.SCALE = [null, [2, 2.5], [2.6, 3.5], [3.5, 4.8], [4.4, 6], [5.3, 6.9], [5.8, 7.2], [6.4, 7.6], [6.8, 7.3], [8, 8.2], [7.9, 5.6]];
+  LS.GROW = 0.05; // health and attack gained per level
   LS.RAGE = 5.2; // how much of a big move one normal hit charges
   Object.assign(LS, { Run, DT, man, hyp, lootRoll, TIME_UP, SPOT });
   if (typeof module !== 'undefined') module.exports = LS;
