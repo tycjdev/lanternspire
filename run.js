@@ -167,7 +167,7 @@
         pa,
         hp,
         max: hp,
-        atk: (j.atk * lv + (m.atk || 0)) * (pa === 'b' && h.job === 'warden' ? 1.35 : 1) * (b.elbows ? 1.05 : 1),
+        atk: (j.atk * lv + (m.atk || 0)) * (pa === 'b' && h.job === 'warden' ? 1.5 : 1) * (b.elbows ? 1.05 : 1),
         rage: 30,
         cd: j.cd * (1 - (m.fast || 0)) * (pa === 'b' && h.job === 'archer' ? 0.74 : 1),
         mv: j.mv * 0.72,
@@ -1483,7 +1483,7 @@
       const foes = this.noticed().filter((e) => !e.under),
         pals = this.heroes(),
         ready = (k, s) => u.sk[k] && !(u.cool[k] > T0) && ((u.cool[k] = T0 + s), (u.full = { ...u.full, [k]: s }), 1),
-        pace0 = pals.some((q) => q !== u && q.sk.march && man(q, u) <= 3 + (q.sk.echo ? 1 : 0)) ? 0.8 : 1,
+        pace0 = pals.some((q) => q !== u && q.sk.march && man(q, u) <= (q.pa === 'b' ? 12 : 3) + (q.sk.echo ? 1 : 0)) ? 0.8 : 1,
         pace = pace0 * this.prod('pace', u) * pals.reduce((a, q) => (q === u ? a : a * this.prod('ppace', q, u)), 1) * (this.rulesT > T0 && this.rulesOn['Faster!'] ? 1 - 0.18 * this.rulesOn['Faster!'] : 1) * (this.lastT > T0 ? 0.5 : 1),
         B = this.bearer || u,
         hold = this.orders.fight === 'hold';
@@ -1493,9 +1493,9 @@
           f = foes.filter((e) => man(e, u) <= R),
           ice = f.some((e) => e.ice > T0);
         // she waits a moment if something close is about to freeze
-        if ((f.length >= 2 || ice || f.some((e) => e.wind)) && ready('toll', 7 * (u.bellCd || 1))) {
+        if ((f.length >= 2 || ice || f.some((e) => e.wind)) && ready('toll', (u.pa === 'b' ? 5 : 7) * (u.bellCd || 1))) {
           this.loudT = T0;
-          const k = (1 + (u.m.ring || 0)) * (u.pa === 'a' ? 2 : 1);
+          const k = (1 + (u.m.ring || 0)) * (u.pa === 'a' ? 1.6 : 1);
           this.e('ring', { id: u.id, x: u.px, y: u.py, r: R });
           f.forEach((e) => {
             if (e.ice > T0) this.shatter(e, u);
@@ -1563,12 +1563,12 @@
         u.next = T0 + u.cd * pace;
         if (u.type === 'lamp') {
           this.e('shot', { a: u.id, x: e.px, y: e.py, c: 'fire', to: e.id });
-          if (ready('flare', u.pa === 'b' ? 4 : 8)) {
+          if (ready('flare', u.pa === 'b' ? 5 : 8)) {
             this.flares.push({ x: e.px, y: e.py, r: 3, until: T0 + 4.5 * this.flareK });
             this.e('flare', { x: e.px, y: e.py });
             foes.forEach((q) => MON[q.type].sly && man(q, e) <= 2.4 && this.dazzle(q));
           }
-          let wide = (u.pa === 'a' ? 2 : 1.35) + (u.wide || 0);
+          let wide = (u.pa === 'a' ? 2.15 : 1.35) + (u.wide || 0);
           for (const q of u.fx) if (q.f.cast && !(u.mute > T0)) wide *= q.f.cast(this, u, q) || 1;
           this.pend(0.5, () => {
             const x = e.px,

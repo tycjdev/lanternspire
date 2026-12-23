@@ -25,19 +25,19 @@
     "archer.a0": ["Hold your breath", "Shoots 40% slower, for 110% more damage"],
     "archer.a1": ["Weak spot", "Every 4th shot ignores armor"],
     "archer.a2": ["Through and through", "Arrows pass through the target and hit whoever is behind"],
-    "archer.a3": ["Quiet, please", "Does 60% more damage when no monster is within 3 tiles"],
+    "archer.a3": ["Quiet, please", "Does 70% more damage when no monster is within 3 tiles"],
     "archer.a4": ["Eleven", "Every 11th arrow does 10 times damage"],
     "archer.b0": ["Grumble", "Shoots 4% faster with each shot at the same monster, up to 40%"],
     "archer.b1": ["Bounce", "Arrows bounce to one more monster for half damage"],
     "archer.b2": ["And another thing", "Beating a monster fires 2 free arrows"],
-    "archer.b3": ["Complaint storm", "Each different monster hit in a fight adds 6% attack speed"],
+    "archer.b3": ["Complaint storm", "Each different monster hit in a fight adds 9% attack speed"],
     "archer.b4": ["Final complaint", "At the start of a fight, shoots for free for 5s at double speed"],
     "lamp.s0": ["Travel light", "The party sees 2 tiles further into the fog"],
     "lamp.s1": ["Sing-along", "After winning a fight, the whole party moves 20% faster for 10s"],
     "lamp.s2": ["It’s cosy in here", "On dark floors, or standing in shadow, Jon does 40% more damage"],
     "lamp.a0": ["Oops", "Fireballs hit 1 tile wider"],
     "lamp.a1": ["Wildfire", "Burning monsters set their neighbours alight"],
-    "lamp.a2": ["Ta-da!", "Every 5th fireball is triple size"],
+    "lamp.a2": ["Ta-da!", "Every 4th fireball is triple size"],
     "lamp.a3": ["Warm welcome", "Every fireball leaves the ground burning for 5s"],
     "lamp.a4": ["Eyebrows", "Every blast makes the next one 10% bigger until the fight ends"],
     "lamp.b0": ["Little friend", "A small light flies ahead and clears the fog"],
@@ -80,7 +80,7 @@
     "mender.a3": ["Stay up", "Get up, dear works three times a floor"],
     "mender.a4": ["Still here", "While she stands, friends sit down 3s late, and healing can save them"],
     "mender.b0": ["Slip", "Every heal also hits the nearest monster with light"],
-    "mender.b1": ["That was odd", "Once a fight, one small ordinary monster simply goes home"],
+    "mender.b1": ["That was odd", "Every other fight, one small ordinary monster simply goes home"],
     "mender.b2": ["Bright", "Monsters hit by her light do 20% less damage"],
     "mender.b3": ["I remember this", "Spikes switch themselves off"],
     "mender.b4": ["Do not make me stand up", "When the party is below half health, her light does triple damage"],
@@ -196,7 +196,7 @@
     elbows: ['Sharp elbows', 'Everyone hits 5% harder', 'party', 1],
     shoes: ['Good shoes', 'Walks 15% faster between fights', 'party', 1],
     early: ['Early start', 'Every fight charges everyone’s big move by 20% right away', 'party', 3],
-    breakfast: ['Big breakfast', 'Nobody can sit down in the first fight of a floor', 'party', 4],
+    breakfast: ['Big breakfast', 'In the first fight of a floor, everybody gets one more chance before sitting down', 'party', 4],
     hands: ['Handshake', 'Heroes standing side by side take 10% less damage', 'party', 1],
     second: ['Second wind', 'The first hero to sit down on each floor gets back up', 'party', 6],
     temper: ['Bad temper', 'When a hero sits down, the others hit 25% harder for 10s', 'party', 3],
@@ -207,9 +207,9 @@
     pockets: ['Deep pockets', 'Chests hold 25% more gold', 'treasure', 3],
     coals: ['Warm coals', 'Melting things gives 50% more embers', 'treasure', 2],
     keepers: ['Finders keepers', 'If the party loses, it keeps the best thing it found', 'treasure', 1],
-    dare: ['Dare', 'Monsters hit 20% harder. Twice as much gold, and an extra treasure', 'risk', 5],
+    dare: ['Dare', 'Monsters hit 15% harder. Twice as much gold, and an extra treasure', 'risk', 5],
     heavy: ['Heavy lantern', 'The light reaches 2 tiles less. The party hits 20% harder', 'risk', 4],
-    glass: ['Glass heroes', '20% less health. Big moves charge almost twice as fast', 'risk', 7],
+    glass: ['Glass heroes', '12% less health. Big moves charge almost twice as fast', 'risk', 7],
   };
   const WINDOW = [
     [10, "Wick", ["Snuffed", "Monsters start the first fight of each floor confused for 2s. From floor 50, every fight"], ["Trimmed wick", "Dark floors are as bright as normal ones"]],
@@ -607,6 +607,8 @@
 
   // until the bots have measured each floor, a straight line will do
   LS.SCALE = LS.SCALE || [null];
-  Object.assign(LS, { PATHS, GREAT, GREAT_AT, SHARED_AT, PATH_AT, MASTER_AT, skillList, slotsAt: (l) => (l >= 30 ? 5 : l >= 16 ? 4 : l >= 6 ? 3 : 2), RARE_WEAPON, RARE_ARMOR, RARE_CHARM, LEGENDS, ANCIENTS, SETS, SET_FLOORS, LEGEND_FLOORS, RANK: {}, RARE_FROM, LANTERN, WINDOW, RULES, TRAITS, TOP: 100, strengthAt, chapterOf, partOf, stronger, meltFor, rollGear, prizeOf, legendOrder });
+  // how useful each skill is to most parties, measured with balance.js. Auto leans on it
+  const RANK_ = { 'mender.b1': 4.6, 'lamp.b1': 5.0, 'bell.b1': 4.7, 'mender.s2': 4.7, 'dancer.a0': 4.5, 'dancer.b3': 4.5, 'dancer.a3': 4.2, 'warden.b2': 4.0, 'mender.b0': 4.0, 'bell.b3': 3.9, 'warden.a0': 3.9, 'bell.a0': 3.9, 'bell.a3': 3.9, 'mender.a2': 3.7, 'lamp.s0': 3.7, 'warden.b3': 3.7, 'bell.b2': 3.7, 'warden.s2': 3.7, 'warden.a1': 3.7, 'lamp.s1': 3.5, 'lamp.b0': 3.5, 'dancer.b1': 3.5, 'mender.s1': 3.5, 'warden.a3': 3.5, 'dancer.b0': 3.5, 'mender.a3': 3.5, 'mender.a1': 3.5, 'bell.b0': 3.3, 'archer.b0': 3.3, 'dancer.a2': 3.3, 'dancer.b2': 3.3, 'dancer.s0': 3.3, 'warden.b1': 3.2, 'archer.b1': 3.2, 'lamp.b3': 3.2, 'archer.a0': 3.2, 'lamp.a0': 3.2, 'dancer.s2': 3.2, 'warden.s0': 3.2, 'warden.a2': 3.2, 'bell.s2': 3.2, 'mender.b2': 3.2, 'lamp.b2': 3.2, 'mender.s0': 3.0, 'mender.a0': 3.0, 'archer.s2': 3.0, 'warden.b0': 3.0, 'archer.a1': 3.0, 'archer.s1': 3.0, 'archer.a2': 3.0, 'lamp.s2': 3.0, 'bell.a1': 3.0, 'dancer.s1': 3.0, 'mender.b3': 3.0, 'bell.s0': 3.0, 'warden.s1': 2.8, 'bell.s1': 2.8, 'lamp.a1': 2.8, 'bell.a2': 2.8, 'dancer.a1': 2.7, 'archer.s0': 2.7, 'archer.b2': 2.7, 'archer.a3': 2.7, 'lamp.a2': 2.7, 'lamp.a3': 2.7, 'archer.b3': 2.3 };
+  Object.assign(LS, { PATHS, GREAT, GREAT_AT, SHARED_AT, PATH_AT, MASTER_AT, skillList, slotsAt: (l) => (l >= 30 ? 5 : l >= 16 ? 4 : l >= 6 ? 3 : 2), RARE_WEAPON, RARE_ARMOR, RARE_CHARM, LEGENDS, ANCIENTS, SETS, SET_FLOORS, LEGEND_FLOORS, RANK: RANK_, RARE_FROM, LANTERN, WINDOW, RULES, TRAITS, TOP: 100, strengthAt, chapterOf, partOf, stronger, meltFor, rollGear, prizeOf, legendOrder });
   if (typeof module !== 'undefined') module.exports = LS;
 })(typeof window !== 'undefined' ? window : globalThis);

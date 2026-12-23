@@ -38,7 +38,7 @@ const el = (h) => {
   },
   esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   sfx = (k) => window.Snd && Snd.play(k),
-  name = (job) => HEROES[job].name;
+  name = (job) => (HEROES[job] ? HEROES[job].name : { wick: 'Wick', rips: 'Mr. Rips', night: 'The Long Night' }[job] || job[0].toUpperCase() + job.slice(1));
 
 /* ---------- saving: only in this browser ---------- */
 const store = (k, v) => {
@@ -230,7 +230,11 @@ let playing = null;
 function songs() {
   const c = card('<h2>Songs</h2><p>All written for Lanternspire.</p><ul class="songs"></ul>', 'soft'),
     ul = c.querySelector('ul');
-  Snd.songs.forEach((s) => {
+  // songs from floors nobody has reached stay a secret
+  const top = (G || load() || { top: 1 }).top,
+    later = Snd.songs.filter((s) => s.at > top).length;
+  if (later) c.querySelector('p').textContent += ` ${later} more are waiting further up.`;
+  Snd.songs.filter((s) => s.at <= top).forEach((s) => {
     const li = el(`<li><span><b>${esc(s.name)}</b><em>${esc(s.text)}</em></span></li>`);
     li.append(
       button(playing === s.id ? 'Playing' : 'Play', () => {
@@ -309,7 +313,7 @@ function climb(f) {
   // the floor opens from high up, then the camera comes down to the party
   intro = still2 ? 0 : 2.6;
   if (intro) Object.assign(V.cam, { yaw: uc.yaw + 0.9, pitch: 0.42, dist: 30 });
-  Snd.music(FLOORS[B.f].boss ? 'boss' : 'climb', true);
+  Snd.music(Snd.of(B.f, FLOORS[B.f].boss), true);
   controls();
   partyStrip();
   hud();
@@ -563,7 +567,7 @@ function askUp() {
 }
 function pickUp(k) {
   shut();
-  if (k === 'clear') Snd.music(FLOORS[B.f].boss ? 'boss' : 'climb', true);
+  if (k === 'clear') Snd.music(Snd.of(B.f, FLOORS[B.f].boss), true);
   B.choose(k);
   controls();
 }
@@ -779,6 +783,9 @@ function cameraGoals(real) {
     c.gp = two ? 0.55 : 0.24;
     c.gd = two ? (dash ? 9 : 12.5) : shot.foe ? 9.5 : 6;
     c.gh = two ? 0 : shot.foe ? 0.7 : 0.25;
+    // tall ones need more room above
+    const tall = shot.foe ? (SIZE[shot.type] || 1) * (MON[shot.type] && MON[shot.type].big ? 1.5 : 1) : 1;
+    if (tall > 1.6) (c.gd += (tall - 1.6) * 3.2), (c.gh += (tall - 1.6) * 0.6);
     c.k = two ? 1.25 : 1.5;
     c.cut = two ? 0.42 : 0.6;
     c.gap = 0.7;
@@ -796,6 +803,9 @@ function cameraGoals(real) {
   c.gy = uc.yaw;
   c.gp = uc.pitch;
   c.gd = uc.dist;
+  // step back for a boss, so its face stays in the picture
+  const boss = f.find((m) => MON[m.type].big && (SIZE[m.type] || 1) > 1.3);
+  if (boss) (c.gd *= 1.14), (c.gh += 0.5), (c.gp = Math.min(c.gp, 0.66));
   c.k = intro > 0 ? 0.3 : 0.75;
 }
 
@@ -920,7 +930,12 @@ function events() {
         if (u) (u.act = b.t), (u.actD = 0.5), (u.cast = 1);
         break;
       case 'dmg': {
-        if (u) u.hurtT = b.t;
+        if (u) {
+          u.hurtT = b.t;
+          // big ones are hit all the time: blink now and then, not solid white
+          const big = u.team && MON[u.type] && MON[u.type].big;
+          if (!(clock - u.hurtC < (big ? 0.4 : 0.15))) u.hurtC = clock;
+        }
         const big = e.src === 'big' || e.src === 'mix';
         num(e, e.v, e.team ? (e.tag === 'Back' || big ? '#ffd35c' : e.tag === 'Armor' ? '#b9b2cc' : '#fff') : '#ff9d8f', { z: big ? 20 : e.tag === 'Back' || e.tag === 'Weak' ? 16 : 0 });
         sfx(e.tag === 'Armor' ? 'clang' : 'hit');
@@ -940,7 +955,7 @@ function events() {
         }
         break;
       case 'heal':
-        num(e, '+' + e.v, '#9cf28a');
+        num(e, '+' + Math.round(e.v), '#9cf28a');
         V.burst(e.big ? 16 : 6, ...P3(e.x, e.y, 0.2), { c: [[0.6, 1, 0.6], [1, 1, 0.7]], add: 1, v: 0.35, up: 1.4, g: 0, s: 0.07, l: 0.8 });
         sfx('heal');
         break;
@@ -953,6 +968,8 @@ function events() {
       case 'gone':
         V.burst(MON[e.type].big ? 60 : 16, ...P3(e.x, e.y, 0.4), { c: [[0.55, 0.5, 0.65], [0.85, 0.82, 0.95]], v: MON[e.type].big ? 2.6 : 1.1, up: 1.4, g: 1, s: 0.12, l: 0.8 });
         sfx('poof');
+        // now and then somebody remembers who they are
+        if (b.f > 20 && b.f < 98 && !MON[e.type].big && Math.random() < 0.07 && !bubbles.length) add({ k: 'woke', x: e.x, y: e.y, s: Words.woke(b.f), t: b.t, d: 2.6 });
         break;
       case 'down':
         sfx('sit');
@@ -1102,7 +1119,14 @@ function events() {
         break;
       case 'story': {
         const s = Words.story(b.f);
-        s.forEach(([job, t], i) => setTimeout(() => B === b && !b.done && say(b.u.find((q) => q.type === job && !q.out), t, 3.2), i * 2600));
+        s.forEach(([job, t], i) =>
+          setTimeout(() => {
+            if (B !== b || b.done) return;
+            // a voice with nobody attached to it
+            if (job === 'night') return banner('The Long Night', t, 3);
+            say(b.u.find((q) => q.type === job && !q.out), t, 3.2);
+          }, i * 2600),
+        );
         nextIdle = clock + 9 + s.length * 2.6;
         break;
       }
@@ -1196,7 +1220,7 @@ function unitView(u, T, dt, q) {
     anim = 'hurt';
     t = (T - u.hurtT) / 0.2;
   }
-  if (u.hurtT !== undefined && T - u.hurtT < 0.1) flash = 0.6;
+  if (clock - u.hurtC < 0.09) flash = u.team && MON[u.type] && MON[u.type].big ? 0.3 : 0.6;
   if ((u.stun > T || u.ice > T) && !u.out) {
     anim = 'hurt';
     t = 0.6;
@@ -1459,6 +1483,11 @@ function overlay(T) {
   });
   bubbles = bubbles.filter((b) => clock < b.t + b.d);
   boxes = [];
+  if (!shot) fx.forEach((f) => {
+    if (f.k !== 'woke' || T < f.t || T > f.t + f.d) return;
+    const q = V.project(f.x, V.groundY(f.x, f.y) + 1.5, f.y);
+    bubble('Somebody', f.s, q.x, q.y);
+  });
   if (!shot)
     bubbles.forEach((b) => {
       const v = vis[b.id],

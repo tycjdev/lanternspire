@@ -215,6 +215,80 @@
     b: { ch: ch('F C G Am F C G C'), mel: M('A5:1 F5:0.5 A5:0.5 C6:2 | G5:1 E5:0.5 G5:0.5 C6:2 | B5:0.5 A5:0.5 G5:1 D5:1 G5:1 | A5:3 r:1 | A5:1 F5:0.5 A5:0.5 C6:1 A5:1 | G5:1 E5:1 C5:1 E5:1 | D5:0.5 E5:0.5 F5:0.5 G5:0.5 B5:1 G5:1 | C6:3 r:1') },
   };
 
+  // Marigold's tune: eight notes anybody could hum. The rest of the tower's music is made of it
+  const TA = { ch: ch('C G Am F C G F-G C'), mel: M('E5:1 D5:0.5 G4:0.5 C5:2 | D5:1 E5:0.5 A5:0.5 G5:2 | E5:1 D5:0.5 C5:0.5 A4:2 | C5:1 D5:0.5 F5:0.5 A5:2 | E5:1 D5:0.5 G4:0.5 C5:2 | D5:1 E5:0.5 A5:0.5 G5:2 | A5:1 G5:0.5 F5:0.5 D5:1 B4:1 | C5:4') },
+    TB = { ch: ch('F G Em Am Dm G C C7'), mel: M('A5:1.5 G5:0.5 F5:1 C5:1 | B5:1.5 A5:0.5 G5:1 D5:1 | G5:1 E5:0.5 B4:0.5 E5:2 | C5:1 E5:1 A5:2 | F5:1 A5:0.5 C6:0.5 D6:2 | B5:1 G5:0.5 A5:0.5 B5:2 | C6:3 G5:1 | E5:2 r:2') },
+    TC = { ch: ch('Am F C G Am F Dm G'), mel: M('A5:1 E5:0.5 A5:0.5 C6:2 | A5:1 F5:0.5 A5:0.5 C6:2 | G5:0.5 C6:0.5 E6:1 D6:1 C6:1 | B5:2 G5:2 | C6:1 B5:0.5 A5:0.5 E5:2 | F5:0.5 A5:0.5 C6:1 A5:2 | D6:1 C6:0.5 A5:0.5 F5:1 A5:1 | G5:2 B5:1 D6:1') };
+  const TUNE = { bpm: 88, form: ['a', 'b'], a: TA, b: TB },
+    // the same tune in the dark, slow and a little unsure
+    HUSH = {
+      bpm: 84,
+      form: ['a', 'b'],
+      a: { ch: ch('Am F C G Am F Dm E'), mel: M('C5:1 B4:0.5 E4:0.5 A4:2 | r:2 A4:1 C5:1 | E5:1 D5:0.5 G4:0.5 C5:2 | B4:3 r:1 | C5:1 B4:0.5 E4:0.5 A4:2 | r:2 C5:1 F5:1 | E5:1 D5:1 A4:2 | B4:3 r:1') },
+      b: { ch: ch('F G Em Am F C Dm G'), mel: M('A4:1 C5:1 F5:2 | D5:2 B4:2 | G4:1 B4:1 E5:2 | C5:3 r:1 | A4:1 C5:1 F5:1 A5:1 | G5:2 E5:2 | F5:1 E5:1 D5:2 | D5:3 r:1') },
+    },
+    SPOON = { bpm: 96, form: ['i', 'a', 'b', 'a'], i: { ch: TA.ch, mel: M('r:4 | r:4 | r:4 | r:4 | E5:1 D5:0.5 G4:0.5 C5:2 | r:4 | D5:1 E5:0.5 A5:0.5 G5:2 | r:4') }, a: TA, b: TB },
+    GLASS = { bpm: 92, form: ['a'], a: { ch: ch('Am Em F C Dm Am F E'), mel: M('A5:1 E5:1 r:2 | G5:1 E5:1 r:2 | A5:1 C6:1 r:2 | G5:1 E5:1 r:2 | F5:1 A5:1 r:2 | E5:1 C5:1 r:2 | A5:1 F5:1 r:2 | G#5:1 B5:1 r:2') } },
+    // Liam's song, the one for sleeping
+    LULL = {
+      bpm: 80,
+      swing: 0.2,
+      form: ['a', 'a', 'b', 'a'],
+      a: { ch: ch('F C Dm Bb F C Bb-C F'), mel: M('A4:1 C5:1 F5:1.5 E5:0.5 | G5:1 E5:1 C5:2 | D5:1 F5:1 A5:1.5 G5:0.5 | F5:1 D5:1 Bb4:2 | A4:1 C5:1 F5:1.5 E5:0.5 | G5:1 E5:1 C5:2 | D5:1 F5:1 E5:1 G5:1 | F5:4') },
+      b: { ch: ch('Bb C Am Dm Gm C F F'), mel: M('Bb5:2 A5:1 F5:1 | G5:2 E5:1 C5:1 | E5:1 A5:1 C6:2 | A5:3 r:1 | Bb5:1 A5:1 G5:1 D5:1 | E5:1 G5:1 Bb5:2 | A5:3 C6:1 | F5:4') },
+    },
+    WINDOWS = { bpm: 104, form: ['a', 'b', 'c', 'a', 'b'], a: TA, b: TB, c: TC },
+    ENDING = { bpm: 116, form: ['a', 'a', 'b', 'c', 'a', 'b', 'c', 'a'], a: TA, b: TB, c: TC };
+  // the climb changes every twenty floors. Paper and pages: light and quick
+  const CLIMB2 = {
+      bpm: 126,
+      swing: 0.18,
+      form: ['a', 'b', 'a', 'c', 'b'],
+      a: { ch: ch('Dm C Bb F Gm Dm C A'), mel: M('D5:0.5 F5:0.5 A5:1 G5:0.5 F5:0.5 D5:1 | E5:0.5 G5:0.5 C6:1 G5:1 E5:1 | D5:0.5 F5:0.5 Bb5:1 A5:0.5 G5:0.5 F5:1 | A5:2 C5:1 F5:1 | G5:0.5 A5:0.5 Bb5:1 D6:1 Bb5:1 | A5:1 F5:1 D5:2 | E5:0.5 F5:0.5 G5:1 C6:1 G5:1 | A5:2 C#5:1 E5:1') },
+      b: { ch: ch('Bb C Dm F Bb C D D'), mel: M('F5:1 D5:0.5 F5:0.5 Bb5:2 | G5:1 E5:0.5 G5:0.5 C6:2 | A5:0.5 D6:0.5 F6:1 E6:0.5 D6:0.5 A5:1 | C6:3 A5:1 | Bb5:1 A5:0.5 G5:0.5 F5:1 D5:1 | G5:1 A5:0.5 Bb5:0.5 C6:1 E6:1 | F#6:2 D6:2 | A5:3 r:1') },
+      c: { ch: ch('Gm Dm Gm Dm Bb F Em A'), mel: M('r:1 G5:0.5 Bb5:0.5 D6:2 | A5:3 F5:1 | r:1 G5:0.5 Bb5:0.5 D6:1 C6:1 | A5:4 | F5:1 Bb5:1 D6:2 | C6:2 A5:2 | G5:1 B5:1 E6:1 D6:1 | C#6:3 r:1') },
+    },
+    // snow and glass: more room between the notes
+    CLIMB3 = {
+      bpm: 118,
+      form: ['a', 'c', 'b', 'a', 'b'],
+      a: { ch: ch('Em C G D Em C Am B'), mel: M('E5:1.5 B4:0.5 G5:2 | E5:1 C5:1 G5:2 | D5:1.5 B4:0.5 B5:2 | A5:3 F#5:1 | E5:1.5 G5:0.5 B5:2 | C6:1 B5:1 G5:2 | A5:1 E5:1 C6:1 A5:1 | B5:3 r:1') },
+      b: { ch: ch('C D Bm Em Am D G B'), mel: M('G5:1 C6:1 E6:1.5 D6:0.5 | D6:1 A5:1 F#5:2 | F#5:1 B5:1 D6:2 | B5:3 G5:1 | C6:1 B5:0.5 A5:0.5 E5:1 A5:1 | F#5:1 A5:1 D6:2 | B5:2 D6:1 G5:1 | F#5:2 D#5:2') },
+      c: { ch: ch('Em Em C C Am Am B B'), mel: M('r:2 B5:2 | r:2 G5:2 | r:2 E5:1 G5:1 | C6:4 | r:2 A5:2 | r:2 C6:1 E6:1 | D#6:4 | r:4') },
+    },
+    // stars and fairgrounds: it struts
+    CLIMB4 = {
+      bpm: 138,
+      swing: 0.2,
+      form: ['a', 'b', 'a', 'c', 'b'],
+      a: { ch: ch('C Am F G C E7 F G'), mel: M('G5:0.5 E5:0.5 C5:1 E5:0.5 G5:0.5 C6:1 | A5:0.5 C6:0.5 E6:1 C6:1 A5:1 | F5:0.5 A5:0.5 C6:1 A5:0.5 G5:0.5 F5:1 | D5:1 G5:1 B5:2 | C6:0.5 B5:0.5 G5:1 E5:0.5 G5:0.5 C6:1 | B5:1 G#5:0.5 B5:0.5 D6:2 | C6:0.5 A5:0.5 F5:1 A5:1 C6:1 | B5:2 D6:1 G5:1') },
+      b: { ch: ch('F G Em Am Dm G C C'), mel: M('A5:1 C6:0.5 A5:0.5 F6:2 | D6:1 B5:0.5 D6:0.5 G6:1 D6:1 | E6:1 B5:0.5 G5:0.5 B5:2 | C6:1.5 B5:0.5 A5:2 | D6:0.5 C6:0.5 A5:1 F5:1 A5:1 | G5:0.5 A5:0.5 B5:1 D6:1 F6:1 | E6:2 C6:2 | G5:1 C6:1 r:2') },
+      c: { ch: ch('Am E Am E F C D G'), mel: M('A5:0.5 r:0.5 A5:0.5 r:0.5 C6:1 A5:1 | B5:0.5 r:0.5 B5:0.5 r:0.5 G#5:2 | A5:0.5 r:0.5 C6:0.5 r:0.5 E6:1 C6:1 | B5:4 | A5:1 F5:0.5 A5:0.5 C6:2 | G5:1 E5:0.5 G5:0.5 C6:2 | A5:1 F#5:0.5 A5:0.5 D6:1 C6:1 | B5:3 r:1') },
+    },
+    // nearly there: her tune, out loud at last
+    CLIMB5 = { bpm: 128, form: ['a', 'b', 'a', 'c', 'b'], a: TA, b: TB, c: TC };
+  // "Not Without Us", the bosses of the upper half
+  const BOSS2 = {
+      bpm: 158,
+      form: ['i', 'a', 'b', 'a', 'c', 'b'],
+      i: { ch: ch('Dm Dm Bb C Dm Dm Bb A'), mel: M('D5:0.5 r:0.5 A5:0.5 r:0.5 G5:0.5 F5:0.5 D5:1 | r:4 | D5:0.5 r:0.5 Bb5:0.5 r:0.5 A5:0.5 G5:0.5 F5:1 | E5:2 G5:2 | D5:0.5 r:0.5 A5:0.5 r:0.5 G5:0.5 F5:0.5 D5:1 | r:4 | F5:1 G5:1 Bb5:1 D6:1 | C#6:2 A5:2') },
+      a: { ch: ch('Dm C Bb F Gm Dm Bb A'), mel: M('A5:1 F5:0.5 A5:0.5 D6:1.5 C6:0.5 | C6:1 G5:1 E5:2 | F5:0.5 G5:0.5 Bb5:1 D6:1 Bb5:1 | A5:3 F5:1 | G5:1 Bb5:0.5 A5:0.5 G5:1 D5:1 | F5:1 A5:1 D6:2 | D6:1 C6:0.5 Bb5:0.5 F5:1 Bb5:1 | A5:2 C#6:1 E6:1') },
+      b: { ch: ch('Bb C Am Dm Bb C D A'), mel: M('D6:1.5 C6:0.5 Bb5:1 F5:1 | E6:1.5 D6:0.5 C6:1 G5:1 | C6:1 A5:0.5 C6:0.5 E6:2 | F6:2 D6:2 | D6:1 Bb5:0.5 D6:0.5 F6:1 D6:1 | E6:1 C6:0.5 E6:0.5 G6:1 E6:1 | F#6:3 D6:1 | C#6:2 E6:2') },
+      c: { ch: ch('Gm Dm Bb F Gm Dm E A'), mel: M('Bb5:2 D6:2 | A5:3 F5:1 | D6:2 Bb5:1 F5:1 | A5:4 | Bb5:1 A5:1 G5:1 D5:1 | F5:2 A5:2 | G#5:1 B5:1 D6:1 E6:1 | C#6:4') },
+    },
+    // the last one but one. Nobody wants to fight her
+    KEEPER = { bpm: 100, form: ['a', 'b'], a: HUSH.a, b: HUSH.b },
+    // the Long Night. Her tune turned inside out, the Night's own (c), and then her tune at full strength (d)
+    NIGHT = {
+      bpm: 168,
+      form: ['i', 'a', 'b', 'c', 'd', 'a', 'c', 'd'],
+      i: { ch: ch('Am Am F G Am Am F E'), mel: M('A5:0.5 r:0.5 A5:0.5 r:0.5 C6:0.5 B5:0.5 E5:1 | r:4 | A5:0.5 r:0.5 A5:0.5 r:0.5 C6:0.5 D6:0.5 C6:1 | B5:2 G5:2 | A5:0.5 r:0.5 A5:0.5 r:0.5 C6:0.5 B5:0.5 E5:1 | r:4 | F5:1 A5:1 C6:1 D6:1 | E6:2 G#5:1 B5:1') },
+      a: { ch: ch('Am Em F C Dm Am F E'), mel: M('C6:1 B5:0.5 E5:0.5 A5:2 | B5:1 C6:0.5 F#5:0.5 G5:2 | A5:0.5 C6:0.5 F6:1 E6:1 C6:1 | E6:1.5 D6:0.5 C6:1 G5:1 | F5:1 A5:0.5 C6:0.5 D6:2 | E6:1 C6:0.5 B5:0.5 A5:2 | C6:1 A5:0.5 C6:0.5 F6:1 E6:1 | D6:1 B5:1 G#5:2') },
+      b: { ch: ch('F G Em Am F G A E'), mel: M('C6:1.5 A5:0.5 F6:2 | D6:1.5 B5:0.5 G6:2 | E6:1 B5:0.5 E6:0.5 G6:1 E6:1 | E6:3 C6:1 | F6:1 E6:0.5 C6:0.5 A5:1 C6:1 | D6:1 B5:0.5 D6:0.5 G6:1 F6:1 | E6:2 C#6:2 | B5:2 E6:2') },
+      c: { ch: ch('Dm Am E Am F C Dm E'), mel: M('F5:3 E5:1 | C6:4 | B5:2 G#5:2 | A5:4 | A5:3 G5:1 | E6:3 C6:1 | D6:2 F5:2 | G#5:2 B5:2') },
+      d: { ch: TA.ch, mel: M('E6:1 D6:0.5 G5:0.5 C6:2 | D6:1 E6:0.5 A5:0.5 G5:2 | E6:1 D6:0.5 C6:0.5 A5:2 | C6:1 D6:0.5 F6:0.5 A5:2 | E6:1 D6:0.5 G5:0.5 C6:2 | D6:1 E6:0.5 G6:0.5 B5:2 | A5:1 C6:1 D6:1 B5:1 | C6:3 G5:1') },
+    };
+
   // A piano made from scratch: each key is a stack of slightly stretched overtones on two strings a hair out of tune, bright at first, then mellow.
   const RATE = 32000,
     keys = {};
@@ -594,7 +668,7 @@
     });
     if (b === 7 && e === 12) bell(c[4] + 24, t, 0.02);
   }
-  function climbStep(e, bar, c, mel, sec, t, six) {
+  function climbStep(e, bar, c, mel, sec, t, six, pass, lead) {
     const h = heat,
       b = bar % 8,
       hot = h > 0.38,
@@ -621,7 +695,8 @@
         bell(n + 12, t, 0.05);
         piano(n, t, L, 0.18);
       } else {
-        flute(n, t, L, hot ? 0.05 : 0.085);
+        if (lead) lead(n, t, L, hot);
+        else flute(n, t, L, hot ? 0.05 : 0.085);
         if (sec === 'b') strings(n, t, L, 0.018 + h * 0.012, 3400, 0.04);
         else marimba(n, t, 0.06);
       }
@@ -690,8 +765,124 @@
       marimba(n, t, sec === 'a' ? 0.05 : 0.08);
     });
   }
+  // a music box, with the strings barely there
+  function boxStep(e, bar, c, mel, sec, t, six) {
+    if (e % 4 === 0) bell(c[FIG[(e / 4) % 8]] + 12, t, 0.018);
+    if (e === 0) [c[0] + 12, c[2], c[4]].forEach((n) => strings(n, t, six * 16, 0.011, 1200, 0.5));
+    mel.forEach(([, n, d]) => {
+      bell(n + 12, t, 0.075);
+      piano(n, t, L4(d, six), 0.1);
+      if (bar > 7) flute(n, t, L4(d, six) * 0.92, 0.035);
+    });
+  }
+  function hushStep(e, bar, c, mel, sec, t, six) {
+    if (e === 0 || e === 8) piano(e ? c[1] : low(c[0]) + 12, t, six * 8, 0.12);
+    if (e === 4 || e === 10) piano(c[e === 4 ? 2 : 3], t, six * 5, 0.07);
+    if (e === 0) [c[1], c[2], c[4]].forEach((n) => strings(n, t, six * 16, 0.012, 1100, 0.6));
+    mel.forEach(([, n, d]) => {
+      piano(n, t, L4(d, six), 0.2);
+      if (sec === 'b') strings(n, t, L4(d, six) * 0.95, 0.018, 2000, 0.2);
+    });
+  }
+  // tok, tok, tok: a wooden spoon on a pot is the whole band, and then it isn't
+  const tok = (t, v, f = 760) => {
+    note(f, t, 0.09, v, 'sine', { bus: mg, a: 0.001 });
+    note(f * 2.71, t, 0.04, v * 0.4, 'sine', { bus: mg, a: 0.001 });
+    hiss(t, 0.02, v * 0.5, 2400, 1.5, 'bandpass', { bus: room });
+  };
+  function spoonStep(e, bar, c, mel, sec, t, six) {
+    if (e === 0 || e === 4 || e === 8 || (e === 14 && bar % 2)) tok(t, 0.17, e === 14 ? 900 : 760);
+    if (bar >= 4 && e % 8 === 4) pluck(c[3], t, 0.03);
+    if (bar >= 8 && e === 0) tuba(low(c[0]) + 12, t, six * 6, 0.1), [c[2], c[4]].forEach((n) => strings(n, t, six * 16, 0.011, 1400, 0.4));
+    if (bar >= 16 && e % 4 === 2) hiss(t, 0.04, 0.018, 6200, 1, 'highpass', { bus: mg });
+    mel.forEach(([, n, d]) => {
+      flute(n, t, L4(d, six) * 0.92, 0.075);
+      if (bar >= 16) marimba(n, t, 0.06);
+    });
+  }
+  // the same tune on both sides of the glass, never quite together
+  function glassStep(e, bar, c, mel, sec, t, six) {
+    if (e === 0) [c[1], c[2], c[3]].forEach((n) => strings(n, t, six * 16, 0.013, 1300, 0.5));
+    if (e % 2 === 0) bell(c[FIG[(e / 2) % 8]] + 24, t, 0.009);
+    mel.forEach(([, n, d]) => {
+      piano(n, t, L4(d, six) * 1.6, 0.22);
+      const x = t + six * 8;
+      bell(n + 12, x, 0.05);
+      flute(n, x, L4(d, six), 0.028);
+    });
+  }
+  // one voice first, then everyone
+  function lullStep(e, bar, c, mel, sec, t, six) {
+    if (bar >= 8) {
+      if (e % 4 === 0) pluck(c[FIG[(e / 4) % 8]], t, 0.035);
+      if (e === 0) tuba(low(c[0]) + 12, t, six * 10, 0.07), [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, bar >= 16 ? 0.015 : 0.008, 1600, 0.5));
+    }
+    mel.forEach(([, n, d]) => {
+      const L = L4(d, six) * 0.94;
+      flute(n, t, L, 0.09);
+      if (bar >= 16) strings(n, t, L, 0.025, 3000, 0.1), piano(n - 12, t, L, 0.12);
+    });
+  }
+  // one new player for every few windows, until it is everybody
+  function windowStep(e, bar, c, mel, sec, t, six) {
+    const w = bar >> 1,
+      B = low(c[0]);
+    if (w >= 1 && e === 0) strings(c[1], t, six * 16, 0.012, 1200, 0.5);
+    if (w >= 2 && e % 4 === 0) pluck(c[FIG[(e / 4) % 8]] + 12, t, 0.035);
+    if (w >= 3 && e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, 0.011, 1800, 0.3));
+    if (w >= 4 && (e === 0 || e === 8)) tuba(B + 12, t, six * 6, 0.11);
+    if (w >= 5 && (e === 4 || e === 12)) march(t, 0.05);
+    if (w >= 6 && (e === 0 || e === 8)) kick(t, 0.22);
+    if (w >= 7 && e % 2 === 0) hat(t, 0.03);
+    if (w >= 8) {
+      if (e === 0 || e === 6 || e === 8) bass(B, t, six * 4, 0.1);
+      if (e === 4 || e === 12) snare(t, 0.12);
+      if (e === 0 && bar % 8 === 0) crash(t, 0.09);
+    }
+    mel.forEach(([, n, d]) => {
+      const L = L4(d, six) * 0.94;
+      bell(n + 12, t, 0.06);
+      if (w >= 1) piano(n, t, L, 0.2);
+      if (w >= 2) flute(n, t, L, 0.05);
+      if (w >= 4) strings(n, t, L, 0.03, 3600, 0.05);
+      if (w >= 7) brass(n - 12, t, L, 0.045);
+      if (w >= 9) strings(n + 12, t, L, 0.018, 4600, 0.05);
+    });
+  }
+  // the song at the very end: Wren first, and then everybody she can hear
+  function endStep(e, bar, c, mel, sec, t, six) {
+    const b = bar % 8,
+      full = bar >= 16,
+      B = low(c[0]);
+    if (bar >= 8) {
+      if (e === 0 || e === 8 || (full && e === 10)) kick(t, full ? 0.26 : 0.16);
+      if (e === 4 || e === 12) full ? snare(t, 0.15) : march(t, 0.05);
+      if (e % 2 === 0) hat(t, e % 4 === 2 ? 0.04 : 0.02);
+      if (e === 0 || e === 6 || e === 8 || e === 14) bass(B + (e === 14 ? 7 : 0), t, six * 3, 0.11);
+      if (b === 7 && e >= 12 && full) snare(t, 0.1);
+    }
+    if (full && e === 0 && b === 0) crash(t, 0.09);
+    if (e % 2 === 0) pluck(c[FIG[(e / 2) % 8]] + 12, t, 0.03);
+    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, full ? 0.013 : 0.009, 2000, 0.2));
+    mel.forEach(([, n, d]) => {
+      const L = L4(d, six) * 0.94;
+      flute(n, t, L, 0.07);
+      piano(n, t, L, 0.2);
+      if (bar >= 8) strings(n, t, L, 0.024, 3800, 0.05);
+      if (full) brass(n - 12, t, L, 0.04);
+      if (sec === 'c') bell(n + 12, t, 0.04), strings(n + 12, t, L, 0.016, 4600, 0.05);
+    });
+  }
+  // a fight nobody wants: no guitar, no cheering
+  function keeperStep(e, bar, c, mel, sec, t, six) {
+    hushStep(e, bar, c, mel, sec, t, six);
+    if (e === 0 || e === 6 || e === 8) drum(t, e === 6 ? 0.1 : 0.17);
+    if (e % 4 === 0) bass(low(c[0]), t, six * 3.4, 0.07);
+    if (e % 2 === 0) strings(c[2 + ((e / 2) % 3)] + 12, t, six * 1.4, 0.007, 2400, 0.01);
+  }
   // the quiet songs turned up, so none of them drops away
-  const LOUD = { camp: 1.6, worn: 1.3 };
+  const LOUD = { camp: 1.6, worn: 1.3, tune: 1.7, hush: 1.15, spoon: 1.5, glass: 1.2, lull: 1.2, climb3: 1.35, climb2: 1.2, climb4: 1.1, keeper: 1.05, night: 0.95 };
+  const with_ = (lead) => (e, bar, c, mel, sec, t, six, pass) => climbStep(e, bar, c, mel, sec, t, six, pass, lead);
   const SONGS = {
     opening: [OPEN, openStep, 'Up We Go', 'The opening song'],
     camp: [CAMP, campStep, 'Soup for Six', 'Camp, while you get ready'],
@@ -699,6 +890,20 @@
     boss: [BOSS, bossStep, 'Both Hands on the Door', 'The Snuffer'],
     cleared: [CLEAR, clearStep, 'That Counts', 'A floor cleared'],
     worn: [WORN, wornStep, 'Sit Down a Minute', 'When everyone is worn out'],
+    tune: [TUNE, boxStep, 'Eight Notes', 'Somebody’s tune', 15],
+    climb2: [CLIMB2, with_((n, t, L, hot) => (pluck(n, t, 0.11), flute(n + 12, t, L, hot ? 0.03 : 0.045))), 'Handle With Care', 'Paper and pages', 21],
+    hush: [HUSH, hushStep, 'By Candle', 'When somebody has something to say', 20],
+    climb3: [CLIMB3, with_((n, t, L, hot) => (bell(n + 12, t, 0.07), flute(n, t, L, hot ? 0.05 : 0.04))), 'Snow Doesn’t Answer', 'Snow and glass', 41],
+    spoon: [SPOON, spoonStep, 'Tok, Tok, Tok', 'A spoon and a pot', 50],
+    boss2: [BOSS2, bossStep, 'Not Without Us', 'Bosses of the upper half', 50],
+    glass: [GLASS, glassStep, 'The Wrong Way', 'Both sides of the glass', 60],
+    climb4: [CLIMB4, with_((n, t, L, hot) => (marimba(n, t, 0.11), tuba(n - 12, t, L * 0.7, hot ? 0.04 : 0.06), flute(n, t, L, 0.04))), 'Every Star a Penny', 'Stars and fairgrounds', 61],
+    climb5: [CLIMB5, with_((n, t, L, hot) => (flute(n, t, L, 0.07), piano(n, t, L, hot ? 0.12 : 0.16))), 'Up We Still Go', 'Nearly there', 81],
+    lull: [LULL, lullStep, 'Liam’s Song', 'The one for sleeping', 90],
+    keeper: [KEEPER, keeperStep, 'Not One Step', 'The Keeper', 99],
+    night: [NIGHT, bossStep, 'Rule One', 'The Long Night', 100],
+    windows: [WINDOWS, windowStep, 'Leave a Light On', 'All the windows', 100],
+    ending: [ENDING, endStep, 'Back by Supper', 'The very end', 100],
   };
   const T = () => ac.currentTime,
     F = {
@@ -797,6 +1002,10 @@
         hiss(T(), 0.6, 0.12, 900, 0.6, 'bandpass', { to: 120 });
         note(140, T(), 0.8, 0.07, 'sawtooth', { to: 60, lp: 500 });
       },
+      flare: () => {
+        hiss(T(), 0.7, 0.1, 3200, 0.8, 'bandpass', { to: 900 });
+        hiss(T() + 0.05, 1.6, 0.03, 700, 0.6, 'bandpass');
+      },
       gift: () => [74, 78, 81, 86].forEach((n, i) => note(hz(n), T() + i * 0.08, 0.7, 0.05, 'sine', { wet: 1 })),
     };
   const lastAt = {};
@@ -828,13 +1037,19 @@
     heat(v, now) {
       heat += (v - heat) * (now ? 1 : 0.08);
     },
+    // which song belongs to a floor
+    of(f, boss) {
+      if (boss) return f === 100 ? 'night' : f === 99 ? 'keeper' : f >= 50 ? 'boss2' : 'boss';
+      return 'climb' + (f <= 20 ? '' : Math.ceil(f / 20));
+    },
     // no sound while nobody is looking at the page
     hush(q) {
       if (ac) q ? ac.suspend() : ac.resume();
     },
     on,
-    songs: Object.entries(SONGS).map(([id, [S, , name, text]]) => ({
+    songs: Object.entries(SONGS).map(([id, [S, , name, text, at = 0]]) => ({
       id,
+      at,
       name,
       text,
       secs: Math.round((S.form.length * 32 * 60) / S.bpm),

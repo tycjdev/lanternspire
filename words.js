@@ -1,10 +1,10 @@
 /* Lanternspire: what the party says. Joma is always hungry, Jasper always annoyed, Jon always cheerful,
    Luka makes up rules, Liam says one or two words, and Lukrecia lets things slip.
-   Everything here is for floors 1 to 10. Lines are not repeated until the others for the same moment have been used. */
+   Floors 11 to 100 are in words2.js. Lines are not repeated until the others for the same moment have been used. */
 (function (root) {
-  const J = { m: 'warden', p: 'archer', n: 'lamp', k: 'bell', l: 'dancer', c: 'mender' };
+  const J = { m: 'warden', p: 'archer', n: 'lamp', k: 'bell', l: 'dancer', c: 'mender', w: 'wick', r: 'rips', b: 'barley', v: 'silvie', q: 'quill', a: 'mama', o: 'papa', N: 'night' };
   // "p: text / k: text" becomes [[hero, text], ...]
-  const talk = (s) => s.split(' / ').map((q) => [J[q[0]], q.slice(3)]);
+  const talk = (s) => s.split(' / ').map((q) => [J[q[0]], q.replace(/^\w+: /, '')]);
   // by reason, then by hero. A hero without a line of their own uses '*'
   const L = {
     stairs: { archer: ['There. The way up. Can we go?', 'Found it. Nobody touch anything.', 'That’s the way up. Finally.'], '*': ['There’s the way up!'] },
@@ -148,5 +148,5 @@
     if (h && Math.random() < 0.6) return pick('h' + f, here);
     return any.length ? pick('idle', any) : null;
   }
-  root.Words = { L, IDLE, HERE, STORY, CAMP, END, line, mix, idle, story: (f) => (STORY[f] ? talk(STORY[f]) : []), camp: (f) => (CAMP[f] ? talk(CAMP[f]) : []) };
+  root.Words = { talk, L, IDLE, HERE, STORY, CAMP, END, line, mix, idle, story: (f) => (STORY[f] ? talk(STORY[f]) : []), camp: (f) => (CAMP[f] ? talk(CAMP[f]) : []) };
 })(typeof window !== 'undefined' ? window : globalThis);

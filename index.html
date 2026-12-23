@@ -171,6 +171,7 @@
       .item em, .item i { display: block; font-style: normal; font-size: 12.5px; }
       .item i { color: #2f7d40; font-weight: 700; }
       .item .ico { width: 40px; height: 40px; }
+      .item.meh i { color: #8a8398; font-weight: 600; }
       .item.hot { background: #fff3c4; }
       .rips { background: #2d2a5c; color: #fff; }
       .rips b { color: var(--gold); }
@@ -241,7 +242,7 @@
       #party .out { filter: grayscale(1) brightness(0.7); }
       #party .sel { background: rgba(74, 64, 134, 0.94); }
       #doing { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 116px); color: #fff; background: rgba(18, 15, 36, 0.75); border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; transition: opacity 0.3s; }
-      #banner { position: absolute; left: 0; right: 0; top: 24%; color: #fff; text-align: center; font-weight: 700; font-size: 17px; opacity: 0; transition: opacity 0.5s; text-shadow: 0 2px 0 #120c2a, 0 0 12px #120c2a; }
+      #banner { position: absolute; left: 0; right: 0; top: 24%; color: #fff; text-align: center; font-weight: 700; font-size: 17px; opacity: 0; transition: opacity 0.5s; text-shadow: 0 2px 0 #120c2a, 0 0 3px #120c2a, 0 0 8px #120c2a, 0 0 18px #120c2a, 0 0 30px rgba(18, 12, 42, 0.8); }
       #banner.on { opacity: 1; }
       #banner b { display: block; font-size: clamp(28px, 6vw, 44px); font-weight: 900; line-height: 1.05; }
       #cut { position: absolute; left: 0; bottom: 15vh; height: 128px; width: min(560px, 92%); background: var(--gold); color: var(--ink); clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%); display: flex; align-items: flex-end; gap: 4px; opacity: 0; transform: translateX(-70px); transition: opacity 0.16s, transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
@@ -345,6 +346,7 @@
     <script src="beasts2.js?v=0.3.0"></script>
     <script src="icons.js?v=0.3.0"></script><script src="icons2.js?v=0.3.0"></script>
     <script src="words.js?v=0.3.0"></script>
+    <script src="words2.js?v=0.3.0"></script>
     <script src="audio.js?v=0.3.0"></script>
     <script src="view.js?v=0.3.0"></script>
     <script src="world.js?v=0.3.0"></script>

@@ -242,6 +242,10 @@
   /* ---------- Wick: melts what nobody needs, and makes good things stronger ---------- */
   const wickHere = (G) => G.cleared.includes(10),
     EMBERS = 10,
+    // the stronger the thing, the hotter the fire
+    forgeCost = (k) => 8 + GEAR[k][5],
+    // something from under the counter: always Rare, one step stronger than the shop, for whoever needs it most
+    orderPrice = (G) => 70 * LS.strengthAt(G.top),
     // as strong as things get on the highest floor, and one step more
     capOf = (G) => LS.strengthAt(G.top) + 1,
     canForge = (G, k) => wickHere(G) && !!GEAR[LS.stronger(k)] && GEAR[k][5] < capOf(G),
@@ -257,10 +261,22 @@
   }
   function forge(G, h, s) {
     const k = h.gear[s];
-    if (!k || !canForge(G, k) || G.embers < EMBERS) return false;
-    G.embers -= EMBERS;
+    if (!k || !canForge(G, k) || G.embers < forgeCost(k)) return false;
+    G.embers -= forgeCost(k);
     h.gear[s] = LS.stronger(k);
     return true;
+  }
+  function order(G) {
+    if (!G.shop.order || G.gold < orderPrice(G)) return null;
+    G.gold -= orderPrice(G);
+    G.shop.order = 0;
+    const r = rng(mix(G.seed, G.top, 777)),
+      s = Math.min(20, LS.strengthAt(G.top) + 1),
+      low = G.heroes.flatMap((h) => SLOTS.filter((q) => !h.gear[q] || !GEAR[h.gear[q]][6]).map((q) => ({ h, q, v: h.gear[q] ? GEAR[h.gear[q]][5] : 0 }))).sort((a, b) => a.v - b.v)[0] || { h: G.heroes[Math.floor(r() * 6)], q: SLOTS[Math.floor(r() * 3)] },
+      list = { weapon: LS.RARE_WEAPON, armor: LS.RARE_ARMOR, charm: LS.RARE_CHARM }[low.q].filter((q) => (LS.RARE_FROM[q[0]] || 1) <= LS.chapterOf(G.top)),
+      k = `${low.q === 'weapon' ? HEROES[low.h.job].w : low.q === 'armor' ? 'coat' : 'stone'}@${s}~${list[Math.floor(r() * list.length)][0]}`;
+    G.stash.push(k);
+    return { k, h: low.h };
   }
   function melt(G, k) {
     const i = G.stash.indexOf(k);
@@ -292,6 +308,7 @@
       return {
         floor: G.top,
         embers: 3,
+        order: 1,
         items: [...p(['blade', 'bow', 'staff', 'spoon', 'bell']).slice(0, 3).map((b) => `${b}@${s}${x(LS.RARE_WEAPON)}`), ...p(['coat', 'coat', 'mail', 'cloak']).slice(0, 2).map((b) => `${b}@${s}${x(LS.RARE_ARMOR)}`), ...p(['ring', 'boots', 'stone']).slice(0, 1).map((b) => `${b}@${s}${x(LS.RARE_CHARM)}`)],
       };
     }
@@ -516,8 +533,8 @@
     if (name === 'Biter' || name === 'Digger') (sk('lamp', 'blast'), sk('bell', 'toll'));
     if ((name === 'Spitter' || name === 'Mother Mire') && G.orders.fight === 'hold') o.push({ t: 'Set the fight plan to “Charge in”.', do: { orders: { fight: 'charge' } } });
     if (name !== 'Spitter' && name !== 'Mother Mire' && G.orders.fight === 'charge') o.push({ t: 'Set the fight plan to “Stay together”.', do: { orders: { fight: 'hold' } } });
-    const fg = G.embers >= EMBERS && bestForge(G);
-    if (fg) o.push({ t: `Let Wick make ${HEROES[fg.h.job].name}’s ${GEAR[fg.k][0]} stronger.`, do: { forge: 1 } });
+    const fg = bestForge(G);
+    if (fg && G.embers >= forgeCost(fg.k)) o.push({ t: `Let Wick make ${HEROES[fg.h.job].name}’s ${GEAR[fg.k][0]} stronger.`, do: { forge: 1 } });
     const b = bestBuy(G);
     if (b) o.push({ t: `Buy the ${GEAR[b.k][0]} for ${HEROES[b.b.h.job].name}.`, do: { buy: b.k } });
     if (G.orders.mood === 'brave' && !FLOORS[run.f].boss) o.push({ t: 'Set the walk to “Careful”, so they go around what they can.', do: { orders: { mood: 'careful' } } });
@@ -544,6 +561,6 @@
     }
   }
 
-  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
+  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, forgeCost, orderPrice, order, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
   if (typeof module !== 'undefined') module.exports = LS;
 })(typeof window !== 'undefined' ? window : globalThis);

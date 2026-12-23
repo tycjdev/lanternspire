@@ -77,7 +77,8 @@ function camp() {
   if (LS.blessings(G).length || G.top > 4) list.splice(2, 0, ['gift', 'Blessings']);
   if (!list.some((q) => q[0] === tab)) tab = 'party';
   tabs.classList.toggle('four', list.length > 3);
-  const forge = G.embers >= LS.EMBERS && LS.bestForge(G);
+  const bf = LS.bestForge(G),
+    forge = bf && G.embers >= LS.forgeCost(bf.k);
   list.forEach(([k, t]) =>
     tabs.append(
       button(t + (k === 'shop' && (best || forge) ? '<span class="dot"></span>' : ''), () => {
@@ -275,12 +276,12 @@ function gearCard(h, s) {
     const up = LS.canForge(G, cur),
       d = el(`<div class="autobar"><span>${up ? `<b>Wick can make it stronger:</b> ${GEAR[LS.stronger(cur)][3].split('. ')[0]}` : 'As strong as anything gets on this floor. Wick can do more on higher floors.'}</span></div>`);
     if (up) {
-      const b = button(`${LS.EMBERS} embers`, () => {
+      const b = button(`${LS.forgeCost(cur)} embers`, () => {
         if (LS.forge(G, h, s)) sfx('gift');
         camp();
         gearCard(h, s);
       }, 'btn go');
-      b.disabled = G.embers < LS.EMBERS;
+      b.disabled = G.embers < LS.forgeCost(cur);
       d.append(b);
     }
     c.append(d);
@@ -325,6 +326,28 @@ function shop(w) {
     row.classList.add(b ? 'hot' : 'meh');
     w.append(row);
   });
+  if (G.shop.order) {
+    const p = LS.orderPrice(G),
+      d = el('<div class="autobar"><span><b>Something from under the counter.</b> Always Rare, and stronger than anything on the shelf. He won’t say what it is.</span></div>'),
+      go = button(`Buy ${p}`, () => {
+        const o = LS.order(G);
+        if (!o) return;
+        sfx('gift');
+        const c = card('<h2>From under the counter</h2>', 'soft');
+        const n = LS.useful(o.h.job, o.k);
+        c.append(itemRow(o.k, `He says it’s for ${name(o.h.job)}`));
+        c.append(
+          button(n ? `Give it to ${name(o.h.job)}` : 'Thank you', () => {
+            if (n) LS.equip(G, o.h, o.k), (o.h.lock[slotOf(o.k)] = 0);
+            shut();
+            camp();
+          }, 'btn go'),
+        );
+      }, 'btn');
+    go.disabled = G.gold < p;
+    d.append(go);
+    w.append(d);
+  }
   const sp = LS.spare(G);
   if (sp.length) {
     const v = sp.reduce((a, k) => a + LS.sellPrice(k), 0),
@@ -358,19 +381,19 @@ function bench(w) {
   if (!b) d.append(el('<div class="note">Everything they wear is as strong as it gets for now. Higher floors let Wick do more.</div>'));
   else {
     const row = itemRow(LS.stronger(b.k), `${name(b.h.job)}’s, now ${GEAR[b.k][3].split('. ')[0]}`),
-      go = button(`${LS.EMBERS} embers`, () => {
+      go = button(`${LS.forgeCost(b.k)} embers`, () => {
         if (LS.forge(G, b.h, b.s)) sfx('gift');
         camp();
       }, 'btn go');
     row.querySelector('span').prepend(el('<small>Helps most right now</small>'));
-    go.disabled = G.embers < LS.EMBERS;
+    go.disabled = G.embers < LS.forgeCost(b.k);
     row.append(go);
     d.append(row);
-    if (G.embers >= LS.EMBERS * 2) {
+    if (G.embers >= LS.forgeCost(b.k) * 2) {
       const all = el(`<div class="autobar"><span>Let Wick decide, and use all the embers.</span></div>`);
       all.append(
         button('Use them all', () => {
-          for (let i = 0, q; i < 400 && G.embers >= LS.EMBERS && (q = LS.bestForge(G)); i++) if (!LS.forge(G, q.h, q.s)) break;
+          for (let i = 0, q; i < 400 && (q = LS.bestForge(G)); i++) if (!LS.forge(G, q.h, q.s)) break;
           sfx('gift');
           camp();
         }, 'btn go'),

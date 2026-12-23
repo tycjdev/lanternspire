@@ -21,8 +21,9 @@ const prep = (G) => {
   G.heroes.forEach((h) => { if (LS.level(G) >= 10 && !h.path) LS.choosePath(G, h, r() < 0.5 ? 'a' : 'b'); });
   LS.auto(G);
   for (let b, n = 0; n++ < 30 && (b = LS.bestBuy(G)); ) LS.buy(G, b.k, b.b.h);
+  const o = LS.order(G); if (o) LS.equip(G, o.h, o.k), (o.h.lock[LS.slotOf(o.k)] = 0);
   while (LS.bestForge(G) && LS.buyEmbers(G));
-  for (let b, n = 0; n++ < 60 && G.embers >= 10 && (b = LS.bestForge(G)); ) LS.forge(G, b.h, b.s);
+  for (let b, n = 0; n++ < 60 && (b = LS.bestForge(G)) && G.embers >= LS.forgeCost(b.k); ) LS.forge(G, b.h, b.s);
   LS.auto(G);
 };
 const go = (G, stay) => {

@@ -46,8 +46,8 @@
       skills: ['taunt', 'shield', 'shove', 'iron'],
       blurb: 'Big shield, big stomach. Holds the monsters.',
       paths: {
-        a: ['Bulwark', 'Hold the line also shields every friend near him'],
-        b: ['Avalanche', 'Hits 35% harder and every hit pushes the monster back'],
+        a: ['Bulwark', 'Hold the line also shields every friend near Joma'],
+        b: ['Avalanche', 'Hits 50% harder and every hit pushes the monster back'],
       },
     },
     archer: {
@@ -78,8 +78,8 @@
       skills: ['blast', 'ignite', 'flare', 'trim'],
       blurb: 'Fire that hits whole groups.',
       paths: {
-        a: ['Sunkeeper', 'Fireballs are 50% bigger and leave fire behind'],
-        b: ['Lamplighter', 'The lantern shines 2 tiles further, and Flare comes twice as often'],
+        a: ['Sunkeeper', 'Fireballs are 60% bigger and leave fire behind'],
+        b: ['Lamplighter', 'The lantern shines 2 tiles further, and Flare comes more often'],
       },
     },
     bell: {
@@ -94,8 +94,8 @@
       skills: ['toll', 'march', 'alarm', 'echo'],
       blurb: 'Rings a very loud bell. Stuns monsters, speeds up friends.',
       paths: {
-        a: ['Loudest Bell', 'Toll stuns for twice as long'],
-        b: ['Bell Choir', 'Everyone in the party gets March'],
+        a: ['Loudest Bell', 'Toll stuns for much longer'],
+        b: ['Bell Choir', 'Everyone in the party gets March, and Toll comes more often'],
       },
     },
     dancer: {

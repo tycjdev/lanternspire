@@ -63,7 +63,7 @@
         });
       },
     },
-    'archer.a3': { out: (R, u, q, e, c) => !near(R, u, 3).length && (c.v *= 1 + 0.6 * q.p) },
+    'archer.a3': { out: (R, u, q, e, c) => !near(R, u, 3).length && (c.v *= 1 + 0.7 * q.p) },
     'archer.a4': { out: (R, u, q, e, c) => (q.n = (q.n || 0) + 1) % 11 === 0 && ((c.v *= 10), (c.tag = 'Eleven!')) },
     'archer.b0': { hit: (R, u, q, e) => (q.id === e.id ? (q.n = min(10, q.n + 1)) : ((q.id = e.id), (q.n = 0))), pace: (R, u, q) => 1 / (1 + 0.04 * q.p * (q.n || 0)) },
     'archer.b1': {
@@ -73,7 +73,7 @@
       },
     },
     'archer.b2': { kill: (R, u, q) => near(R, u, 8).slice(0, 2).forEach((e, i) => R.pend(0.2 + i * 0.1, () => (R.e('shot', { a: u.id, x: e.px, y: e.py, c: 'arrow', to: e.id }), R.hurt(e, u.atk * q.p, u)))) },
-    'archer.b3': { fight: (R, u, q) => (q.s = new Set()), hit: (R, u, q, e) => (q.s = q.s || new Set()).add(e.id), pace: (R, u, q) => 1 / (1 + 0.06 * q.p * min(8, q.s ? q.s.size : 0)) },
+    'archer.b3': { fight: (R, u, q) => (q.s = new Set()), hit: (R, u, q, e) => (q.s = q.s || new Set()).add(e.id), pace: (R, u, q) => 1 / (1 + 0.09 * q.p * min(8, q.s ? q.s.size : 0)) },
     'archer.b4': { fight: (R, u, q) => (q.t = R.t + 5), pace: (R, u, q) => (q.t > R.t ? 0.5 : 1) },
     /* ---------- Jon ---------- */
     'lamp.s0': { init: (R) => (R.far += 1.5) },
@@ -81,7 +81,7 @@
     'lamp.s2': { out: (R, u, q, e, c) => (R.F.dark || !R.lit(u)) && (c.v *= 1 + 0.4 * q.p) },
     'lamp.a0': { init: (R, u, q) => (u.wide = (u.wide || 0) + 0.8 * q.p) },
     'lamp.a1': { sec: (R, u, q, f) => f && R.foesAll().filter((e) => e.burn > R.t).forEach((e) => R.foesAll().forEach((o) => o !== e && o.awake && !(o.burn > R.t) && man(o, e) < 1.3 && R.r() < q.p && R.burnIt(o, 3))) },
-    'lamp.a2': { out: (R, u, q, e, c) => q.on && (c.v *= 1.6), cast: (R, u, q) => ((q.on = (q.n = (q.n || 0) + 1) % 5 === 0), q.on && R.tell(u, 'Ta-da!'), q.on ? 1.8 : 1) },
+    'lamp.a2': { out: (R, u, q, e, c) => q.on && (c.v *= 1.6), cast: (R, u, q) => ((q.on = (q.n = (q.n || 0) + 1) % 4 === 0), q.on && R.tell(u, 'Ta-da!'), q.on ? 1.8 : 1) },
     'lamp.a3': { init: (R, u) => (u.ember = 5) },
     'lamp.a4': { cast: (R, u, q) => ((q.n = min(20, (q.f === R.fightN ? q.n : 0) + 1)), (q.f = R.fightN), 1), out: (R, u, q, e, c) => (c.v *= 1 + 0.1 * (q.n || 0)) },
     'lamp.b0': { init: (R) => (R.friend = 1) },
@@ -142,7 +142,7 @@
     'mender.a3': { init: (R, u) => (u.revs = 3) },
     'mender.a4': { palsave: (R, u, q, e) => { const s = (q.s = q.s || {}); if (e.late || s[e.id] === R.fightN) return !!e.late; s[e.id] = R.fightN; e.late = R.t + 3; e.hp = 1; R.tell(e, 'Not yet'); return true; } },
     'mender.b0': { mended: (R, u, q) => R.glow(u, 1.1 * q.p) },
-    'mender.b1': { fight: (R, u, q) => R.pend(1, () => { const e = R.foesAll().filter((m) => m.awake && !m.named && !MON[m.type].big && !m.egg && man(m, u) < 9).sort((a, b) => a.hp - b.hp)[0]; if (e) (e.gone = true), (e.goneT = R.t), R.e('home', { id: e.id, x: e.px, y: e.py }), R.tell(e, 'Goes home'); }) },
+    'mender.b1': { fight: (R, u, q) => (q.n = (q.n || 0) + 1) % 2 && R.pend(1, () => { const e = R.foesAll().filter((m) => m.awake && !m.named && !MON[m.type].big && !m.egg && man(m, u) < 9).sort((a, b) => a.hp - b.hp)[0]; if (e) (e.gone = true), (e.goneT = R.t), R.e('home', { id: e.id, x: e.px, y: e.py }), R.tell(e, 'Goes home'); }) },
     'mender.b2': { hit: (R, u, q, e) => (e.weakT = R.t + 3), init: (R, u) => (u.bright = 1) },
     'mender.b3': { init: (R) => R.traps.forEach((t) => (t.fired = t.seen = true)) },
     'mender.b4': { out: (R, u, q, e, c) => party(R) < 0.5 && (c.v *= 3), init: (R, u) => (u.stand = 1) },
@@ -245,7 +245,7 @@
     /* ---------- blessings from the lantern ---------- */
     mothf: { init: (R) => (R.mothPals = 1) },
     early: { fight: (R, u, q) => R.charge(u, 20) },
-    breakfast: { save: (R, u) => R.fightN <= 1 && ((u.hp = 1), true) },
+    breakfast: { save: (R, u) => R.fightN <= 1 && !u.ate && ((u.ate = 1), (u.hp = u.max * 0.25), true) },
     temper: { dn: (R) => (R.angry = R.t + 10) },
     second: { dn: (R, u, q, e) => !R.secondUsed && ((R.secondUsed = 1), R.pend(1.5, () => e.out && R.up(e, 0.35))) },
     last: { dn: (R, u) => R.heroes().length === 1 && !R.lastUsed && ((R.lastUsed = 1), (R.lastT = R.t + 15), R.tell(u, 'The lantern flares!')) },
@@ -253,9 +253,9 @@
     pockets: { start: (R) => (R.goldK *= 1.25) },
     shortcut: { start: (R) => (R.bless.nose = 1) },
     fdark: { start: (R) => (R.F.dark && ((R.unDark = 1), (R.goldK *= 1.3))) },
-    dare: { start: (R) => ((R.monOut *= 1.2), (R.goldK *= 2), (R.bonus = (R.bonus || 0) + 1)) },
+    dare: { start: (R) => ((R.monOut *= 1.15), (R.goldK *= 2), (R.bonus = (R.bonus || 0) + 1)) },
     heavy: { start: (R) => ((R.far -= 2), (R.partyOut *= 1.2)) },
-    glass: { init: (R, u) => ((u.max = Math.round(u.max * 0.8)), (u.hp = u.max), (u.rk = (u.rk || 1) * 1.8)) },
+    glass: { init: (R, u) => ((u.max = Math.round(u.max * 0.88)), (u.hp = u.max), (u.rk = (u.rk || 1) * 1.8)) },
     /* ---------- blessings from the people they woke up ---------- */
     w10a: { pfight: (R) => (R.f >= 50 || R.fightN <= 1) && R.pend(0.2, () => near(R, R.bearer || R.u[0], 12).forEach((e) => R.stunIt(e, 1.6))) },
     w10b: { start: (R) => (R.unDark = 1) },
