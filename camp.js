@@ -1,14 +1,16 @@
 /* Lanternspire: camp rules. The party's level, skills, gear, Auto, the shop, blessings, the scouting report, and what decided a run.
    No drawing in here, so the bots in checks.js prepare at camp exactly like a player does. */
 (function (root) {
-  const LS = root.LS || require('./run.js');
+  const LS = root.LS || require('./power.js');
   const { HEROES, JOBS, SKILLS, SKILL_AT, slotsAt, GEAR, slotOf, useful, SUPPLY, MON, HIT, FLOORS, TOP, rng, mix, shuffle } = LS;
-  const MAXLVL = 10,
+  const MAXLVL = 50,
+    PATH_LVL = 10,
     SLOTS = ['weapon', 'armor', 'charm'],
     ORDER = ['warden', 'archer', 'bell', 'mender', 'lamp', 'dancer'];
 
   // experience for each level. The whole party shares one level. Going straight up gets to about 8 by the boss, clearing floors gets to 10
   const NEED = [0, 0, 100, 210, 330, 460, 600, 750, 910, 1080, 1260];
+  for (let l = 11; l <= MAXLVL; l++) NEED[l] = NEED[l - 1] + (l <= 20 ? 160 : l <= 30 ? 215 : 265);
   const levelFor = (xp) => {
     let l = 1;
     while (l < MAXLVL && xp >= NEED[l + 1]) l++;
@@ -16,20 +18,20 @@
   };
   const level = (G) => levelFor(G.xp);
 
-  // one small blessing from the lantern after floors 4 and 7
-  const BLESS = {
-    wick: ['Long wick', 'The light reaches 1 tile further', 'light'],
-    sight: ['Far sight', 'See monsters from far away, even through the fog', 'light'],
-    warm: ['Warm hearts', 'Everyone has 6% more health', 'party'],
-    elbows: ['Sharp elbows', 'Everyone hits 5% harder', 'party'],
-    shoes: ['Good shoes', 'Walks 15% faster between fights', 'party'],
-    hands: ['Handshake', 'Heroes standing side by side take 10% less damage', 'party'],
-    whisper: ['Whisper', 'Monsters notice the party later', 'path'],
-    boot: ['Lucky boot', 'The first spikes on each floor don’t work', 'path'],
-    nose: ['Good nose', 'The party finds the way up sooner', 'path'],
-    keepers: ['Finders keepers', 'If the party loses, it keeps the best thing it found', 'treasure'],
+  // small blessings from the lantern: floors 4 and 7 at first, then the 1st, 4th and 7th floor after each boss. They last until the next boss
+  const BLESS = { ...LS.LANTERN };
+  // big ones from the people behind each boss, one of two, for good. w10a is the first choice after floor 10
+  LS.WINDOW.forEach(([f, who, a, b]) => ((BLESS[`w${f}a`] = [...a, 'boss', 0, f, who]), (BLESS[`w${f}b`] = [...b, 'boss', 0, f, who])));
+  const givesBless = (f) => (f < 10 ? f === 4 || f === 7 : [1, 4, 7].includes(f % 10) && f < 100);
+  const nextBless = (f) => {
+    for (; f < 100; f++) if (givesBless(f)) return f;
+    return 0;
   };
-  const BLESS_AT = [4, 7];
+  const untilBoss = (f) => Math.ceil(f / 10) * 10;
+  // gifts from bosses they already beat but never chose
+  const giftDue = (G) => LS.WINDOW.map((w) => w[0]).find((f) => G.cleared.includes(f) && !G.gifts[f]) || 0;
+  const gift = (G, f, p) => G.cleared.includes(f) && 'ab'.includes(p) && ((G.gifts[f] = p), true);
+  const blessings = (G) => [...G.bless, ...Object.entries(G.gifts).map(([f, p]) => `w${f}${p}`)];
 
   function newGame(seed) {
     seed = seed >>> 0 || 1;
@@ -57,15 +59,31 @@
       goals: {},
       last: null,
       seen: {},
+      embers: 0,
+      gifts: {},
+      prizes: [],
     };
     G.shop = makeShop(G);
     auto(G);
     return G;
   }
-  const knownAt = (job, l) => HEROES[job].skills.filter((_, i) => SKILL_AT[i] <= l);
-  const known = (G, h) => knownAt(h.job, level(G));
+  // saves from before the tower was finished
+  function migrate(G) {
+    G.embers = G.embers || 0;
+    G.gifts = G.gifts || {};
+    G.prizes = G.prizes || [];
+    if (G.cleared.includes(TOP)) return G;
+    const next = Math.max(0, ...G.cleared) + 1;
+    if (next > G.top) (G.top = G.floor = next), (G.bless = next === 11 ? [] : G.bless), (G.shop = makeShop(G));
+    return G;
+  }
+  const skillsOf = (h) => LS.skillList(h.job, h.path);
+  const known = (G, h) => {
+    const l = level(G);
+    return skillsOf(h).filter((q) => q[1] <= l).map((q) => q[0]);
+  };
   // the level a skill opens at
-  const opensAt = (job, k) => SKILL_AT[HEROES[job].skills.indexOf(k)];
+  const opensAt = (job, k) => (k.includes('.') ? (LS.skillList(job, k.split('.')[1][0]).find((q) => q[0] === k) || [0, 1])[1] : SKILL_AT[HEROES[job].skills.indexOf(k)]);
   // put skill k in, taking out `out` if there is no room
   function setSkill(G, h, k, out) {
     if (!known(G, h).includes(k) || h.on.includes(k)) return false;
@@ -78,9 +96,11 @@
     h.lock.skills = 1;
     return true;
   }
-  const pathReady = (G, h) => level(G) >= MAXLVL && !h.path;
+  const pathReady = (G, h) => level(G) >= PATH_LVL && !h.path;
   function choosePath(G, h, p) {
-    if (level(G) < MAXLVL || !HEROES[h.job].paths[p]) return false;
+    if (level(G) < PATH_LVL || !HEROES[h.job].paths[p]) return false;
+    // skills of the other path go away. New ones take their place
+    if (h.path !== p) h.on = h.on.filter((k) => !/\.[ab]/.test(k));
     h.path = p;
     h.lock.path = 1;
     return true;
@@ -93,6 +113,8 @@
       has = (m) => !!F.mons[m],
       s = {};
     HEROES[job].skills.forEach((k, i) => (s[k] = 4 - i * 0.5));
+    [0, 1, 2].forEach((i) => (s[`${job}.s${i}`] = LS.RANK[`${job}.s${i}`] || 3));
+    for (const p of 'ab') [0, 1, 2, 3].forEach((i) => (s[`${job}.${p}${i}`] = LS.RANK[`${job}.${p}${i}`] || 3.2 + i * 0.4));
     const up = (k, v) => k in s && (s[k] += v);
     if (has('brute')) (up('shove', 2), up('backstab', 2));
     if (has('shade') || F.dark) (up('flare', 2), up('ward', 1), up('taunt', -1), up('iron', 1.5));
@@ -102,7 +124,13 @@
     if (F.water) (up('pin', 1), up('trim', 1));
     return s;
   }
+  // how much one item is worth to one hero, roughly
   function gearScore(job, k) {
+    if (GEAR[k][5] > 3 || GEAR[k][6]) {
+      const e = GEAR[k][4],
+        tank = job === 'warden' || job === 'bell' || job === 'dancer';
+      return GEAR[k][5] * 10 + [0, 6, 12, 22, 20][GEAR[k][6] || 0] + (e.hide ? (tank ? -4 : 4) : 0) + (e.def && tank ? 3 : 0);
+    }
     const e = GEAR[k][4],
       tank = job === 'warden' || job === 'bell' || job === 'dancer';
     return GEAR[k][5] * 10 + (e.hide ? (tank ? -4 : 4) : 0) + (e.slow ? -2 : 0) + (e.def && tank ? 3 : 0) + (e.gold ? -8 : 0) + (e.heal ? 1 : 0) + (e.light ? -6 : 0);
@@ -111,17 +139,17 @@
     if (!G.auto) return;
     const l = level(G);
     G.heroes.forEach((h) => {
+      if (l >= PATH_LVL && !h.path) h.path = 'a';
       const n = slotsAt(l),
         ks = known(G, h),
         plan = skillPlan(G, h.job),
         want = ks.slice().sort((a, b) => plan[b] - plan[a]);
       if (!h.lock.skills) h.on = want.slice(0, n);
       else while (h.on.length < Math.min(n, ks.length)) h.on.push(want.find((k) => !h.on.includes(k)));
-      if (l >= MAXLVL && !h.path) h.path = 'a';
     });
     if (!G.pocketLock) {
       const F = FLOORS[G.floor];
-      G.pocket = F.boss || F.queen ? 'tea' : F.traps && G.floor === 9 ? 'rope' : 'bread';
+      G.pocket = F.boss || F.queen ? 'tea' : (F.traps >= 5 && G.floor > 10) || G.floor === 9 ? 'rope' : 'bread';
     }
     // wear the best of what they own
     for (let i = 0; i < 40; i++) {
@@ -130,6 +158,8 @@
         G.heroes.forEach((h) => {
           const s = slotOf(k);
           if (h.lock[s] || !useful(h.job, k)) return;
+          const other = GEAR[k][6] === 4 && ancientSlot(h);
+          if (other && other !== s) return;
           const v = gearScore(h.job, k) - (h.gear[s] ? gearScore(h.job, h.gear[s]) : 0);
           if (v > 0 && (!b || v > b.v)) b = { v, h, k };
         }),
@@ -138,11 +168,17 @@
       wear(G, b.h, b.k);
     }
   }
+  // everybody can carry one Ancient
+  const ancientSlot = (h) => SLOTS.find((s) => h.gear[s] && GEAR[h.gear[s]][6] === 4);
   function wear(G, h, k) {
     const i = G.stash.indexOf(k),
       s = slotOf(k);
     if (i < 0 || !useful(h.job, k)) return false;
     G.stash.splice(i, 1);
+    if (GEAR[k][6] === 4) {
+      const o = ancientSlot(h);
+      if (o && o !== s) (G.stash.push(h.gear[o]), (h.gear[o] = null));
+    }
     if (h.gear[s]) G.stash.push(h.gear[s]);
     h.gear[s] = k;
     return true;
@@ -155,6 +191,10 @@
     const o = h.gear[slotOf(k)];
     if (!o) return 'new';
     if (o === k) return null;
+    if (GEAR[k][5] > 3 || GEAR[k][6] || GEAR[o][6]) {
+      const v = gearScore(h.job, k) - gearScore(h.job, o);
+      return v > 0 ? 'up' : v > -13 || GEAR[k][6] > 1 ? 'swap' : null;
+    }
     return GEAR[k][5] > GEAR[o][5] ? 'up' : GEAR[k][5] === GEAR[o][5] ? 'swap' : null;
   }
   function equip(G, h, k) {
@@ -188,7 +228,7 @@
     return true;
   }
   // things in the stash that are no better than what everybody already wears
-  const spare = (G) => G.stash.filter((k) => !G.heroes.some((h) => ['new', 'up'].includes(worth(h, k))));
+  const spare = (G) => G.stash.filter((k) => (GEAR[k][6] || 0) < 2 && !G.heroes.some((h) => ['new', 'up'].includes(worth(h, k))));
   // who would gain the most from item k
   const bestFor = (G, k) =>
     G.heroes
@@ -199,7 +239,52 @@
     const l = G.shop.items.filter((k) => G.gold >= price(k)).map((k) => ({ k, b: bestFor(G, k) })).filter((q) => q.b);
     return l.sort((a, b) => b.b.v / price(b.k) - a.b.v / price(a.k))[0] || null;
   };
+  /* ---------- Wick: melts what nobody needs, and makes good things stronger ---------- */
+  const wickHere = (G) => G.cleared.includes(10),
+    EMBERS = 10,
+    // as strong as things get on the highest floor, and one step more
+    capOf = (G) => LS.strengthAt(G.top) + 1,
+    canForge = (G, k) => wickHere(G) && !!GEAR[LS.stronger(k)] && GEAR[k][5] < capOf(G),
+    meltWorth = (G, k) => Math.round(LS.meltFor(k) * (G.bless.includes('coals') ? 1.5 : 1));
+  function forge(G, h, s) {
+    const k = h.gear[s];
+    if (!k || !canForge(G, k) || G.embers < EMBERS) return false;
+    G.embers -= EMBERS;
+    h.gear[s] = LS.stronger(k);
+    return true;
+  }
+  function melt(G, k) {
+    const i = G.stash.indexOf(k);
+    if (i < 0) return 0;
+    G.stash.splice(i, 1);
+    const v = meltWorth(G, k);
+    G.embers += v;
+    return v;
+  }
+  // where 10 embers help the most: weapons first, and whatever has fallen behind
+  function bestForge(G) {
+    let b = null;
+    G.heroes.forEach((h) =>
+      SLOTS.forEach((s) => {
+        const k = h.gear[s];
+        if (!k || !canForge(G, k)) return;
+        const v = (capOf(G) - GEAR[k][5]) * 2 + (s === 'weapon' ? 1.5 : s === 'armor' ? 1 : 0) + (GEAR[k][6] || 0) * 0.8;
+        if (!b || v > b.v) b = { h, s, k, v };
+      }),
+    );
+    return b;
+  }
   function makeShop(G) {
+    if (G.top > 10) {
+      const r = rng(mix(G.seed, G.top, 4242)),
+        s = LS.strengthAt(G.top),
+        p = (l) => shuffle(r, l.slice()),
+        x = (l) => (r() < 0.4 ? '~' + p(l.filter((q) => (LS.RARE_FROM[q[0]] || 1) <= LS.chapterOf(G.top)))[0][0] : '');
+      return {
+        floor: G.top,
+        items: [...p(['blade', 'bow', 'staff', 'spoon', 'bell']).slice(0, 3).map((b) => `${b}@${s}${x(LS.RARE_WEAPON)}`), ...p(['coat', 'coat', 'mail', 'cloak']).slice(0, 2).map((b) => `${b}@${s}${x(LS.RARE_ARMOR)}`), ...p(['ring', 'boots', 'stone']).slice(0, 1).map((b) => `${b}@${s}${x(LS.RARE_CHARM)}`)],
+      };
+    }
     const f = G.top,
       r = rng(mix(G.seed, f, 4242)),
       cap = f <= 2 ? 1 : f <= 6 ? 2 : 3,
@@ -218,7 +303,8 @@
     const F = FLOORS[f],
       kinds = Object.keys(F.mons);
     if (F.queen) kinds.push('queen');
-    if (F.boss) kinds.unshift('keeper');
+    if (F.boss) kinds.unshift(F.boss);
+    if (f >= 99) kinds.length = 1;
     return {
       f,
       name: F.name,
@@ -231,7 +317,7 @@
       mons: kinds.map((k) => ({ k, name: MON[k].name, text: MON[k].text, good: MON[k].weak ? LIKES[MON[k].weak] : null, bad: MON[k].tough ? LIKES[MON[k].tough] : null })),
     };
   }
-  const camp = (G, policy) => ({ lvl: level(G), heroes: G.heroes, orders: G.orders, pocket: G.pocket && G.gold >= SUPPLY[G.pocket][1] ? G.pocket : null, bless: G.bless, policy });
+  const camp = (G, policy) => ({ lvl: level(G), heroes: G.heroes, orders: G.orders, pocket: G.pocket && G.gold >= SUPPLY[G.pocket][1] ? G.pocket : null, bless: blessings(G), prize: G.prizes.includes(G.floor) ? null : LS.prizeOf(G.seed, G.floor), policy });
   // are we ready? One practice walk on a different layout of the same floor. The page adds up a few of these
   function practice(G, i, policy = 'up') {
     const R = new LS.Run(camp(G, policy), LS.makeFloor(mix(G.seed, 99, i), G.floor, 900 + i)).run();
@@ -254,7 +340,7 @@
       first = won && !G.cleared.includes(f),
       full = won && !!run.st.full && !run.fell,
       before = level(G),
-      out = { won, f, first, full, fell: !!run.fell, lostSince: run.lost || null, xp: 0, gold: 0, items: [], gems: 0, goal: null, bless: false };
+      out = { won, f, first, full, fell: !!run.fell, lostSince: run.lost || null, xp: 0, gold: 0, items: [], gems: 0, embers: 0, goal: null, bless: false };
     G.runs++;
     G.tries[f] = (G.tries[f] || 0) + 1;
     // the pocket item is only paid for if it was needed
@@ -265,9 +351,11 @@
     const take = (list) =>
       list.forEach((b) => {
         if (b.gem) out.gems += b.gem;
+        else if (b.ember) out.embers += b.ember;
         else {
           out.items.push(b.gear);
           G.stash.push(b.gear);
+          if (b.prize) (G.prizes.push(f), (out.prize = b.gear));
         }
       });
     if (won) {
@@ -278,6 +366,7 @@
       G.gold += out.gold;
       const g = FLOORS[f].goal,
         ok = goalDone(g[0], run);
+      if (first && f > 10) out.embers += Math.round(4 + f * 0.12);
       out.goal = { name: g[1], ok, prize: 0 };
       if (ok && !G.goals[f]) {
         G.goals[f] = 1;
@@ -292,7 +381,15 @@
       out.xp += first ? (FLOORS[f].boss ? 200 : 100) : 20;
       if (first) {
         G.cleared.push(f);
-        if (BLESS_AT.includes(f)) {
+        if (FLOORS[f].boss && f < 99) {
+          // every boss was holding something, and the lantern's small gifts end here
+          G.bless = [];
+          out.ancient = `A:${f}@${LS.strengthAt(f)}`;
+          if (GEAR[out.ancient]) (out.items.push(out.ancient), G.stash.push(out.ancient));
+          else out.ancient = null;
+          out.gift = f;
+        }
+        if (givesBless(f)) {
           G.offer = offer(G);
           out.bless = true;
         }
@@ -314,14 +411,21 @@
       }
       out.lostItems = run.found.length - out.items.length;
     }
+    G.embers += out.embers;
     G.xp += out.xp;
     out.levels = level(G) - before;
     auto(G);
+    // later on nobody has to tidy up by hand: plain old things go straight to Wick
+    if (G.auto && won && wickHere(G)) {
+      const old = spare(G).filter((k) => !GEAR[k][6] || GEAR[k][5] < LS.strengthAt(G.top));
+      out.melted = old.length;
+      out.meltedFor = old.reduce((a, k) => a + melt(G, k), 0);
+    }
     return out;
   }
   function offer(G) {
-    const r = rng(mix(G.seed, 777, G.bless.length)),
-      left = shuffle(r, Object.keys(BLESS).filter((k) => !G.bless.includes(k))),
+    const r = rng(mix(G.seed, 777, G.floor > 10 ? G.floor * 31 : G.bless.length)),
+      left = shuffle(r, Object.keys(BLESS).filter((k) => BLESS[k][2] !== 'boss' && BLESS[k][3] <= LS.chapterOf(G.floor) && !G.bless.includes(k))),
       out = [];
     left.forEach((k) => out.length < 3 && !out.some((q) => BLESS[q][2] === BLESS[k][2]) && out.push(k));
     return out;
@@ -339,6 +443,9 @@
     if (k === 'back') return s.back >= 25;
     if (k === 'frozen') return (s.mix.frozen || 0) >= 5;
     if (k === 'queen') return !!s.queen;
+    if (k === 'mix') return Object.values(s.mix).reduce((a, b) => a + b, 0) >= 15;
+    if (k === 'fast') return run.foundAt > 0 && run.foundAt < 120;
+    if (k === 'named') return !!s.named;
     return false;
   }
 
@@ -356,6 +463,13 @@
     Spikes: 'Hidden spikes hurt whoever steps on them. A Rope in the pocket makes them harmless.',
     Fire: 'Something burned them.',
   };
+  const isName = (n) => /^(The|Mother|Mama|Shadow|Papercut|Tiredness|A |Fire|Spikes)/.test(n) || !Object.values(MON).some((m) => m.name === n);
+  const an = (n) => (isName(n) ? n : (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n);
+  // for anything without its own tip: what it does, and who hits it hardest
+  const tipFor = (n) => {
+    const m = Object.values(MON).find((q) => q.name === n);
+    return TIPS[n] || (m && m.from ? `${n}: ${m.text.charAt(0).toLowerCase() + m.text.slice(1)}.${m.weak ? ` ${LIKES[m.weak]} hits it hardest.` : ''}` : m && m.weak ? `${LIKES[m.weak]} hits ${n} hardest.` : null);
+  };
   function report(G, run, res) {
     const s = run.st,
       nm = (j) => HEROES[j].name,
@@ -370,10 +484,10 @@
     } else {
       head = run.why === 'time' ? 'The party got lost and tired' : `Everyone sat down on floor ${run.f}`;
       const d = s.firstDown;
-      if (d) lines.push(`${nm(d.type)} sat down first, worn out by ${d.by === 'Spikes' ? 'hidden spikes' : d.by.startsWith('The ') || d.by.startsWith('Mother') ? d.by : 'a ' + d.by}${d.dark ? ' in the dark' : ''}.`);
-      if (top && (!d || top[0] !== d.by)) lines.push(`Most of the damage came from ${top[0].startsWith('The ') || top[0].startsWith('Mother') ? top[0] : top[0] + (top[0].endsWith('s') ? '' : 's')}.`);
+      if (d) lines.push(`${nm(d.type)} sat down first, worn out by ${d.by === 'Spikes' ? 'hidden spikes' : an(d.by)}${d.dark ? ' in the dark' : ''}.`);
+      if (top && (!d || top[0] !== d.by)) lines.push(`Most of the damage came from ${isName(top[0]) ? top[0] : top[0] + (top[0].endsWith('s') ? '' : 's')}.`);
     }
-    return { head, lines, tip: res.won ? null : suggest(G, run), top: top ? top[0] : null, topTip: top ? TIPS[top[0]] : null };
+    return { head, lines, tip: res.won ? null : suggest(G, run), top: top ? top[0] : null, topTip: top ? tipFor(top[0]) : null };
   }
   // one change to try, using what the player already has
   function suggest(G, run) {
@@ -392,6 +506,8 @@
     if (name === 'Biter' || name === 'Digger') (sk('lamp', 'blast'), sk('bell', 'toll'));
     if ((name === 'Spitter' || name === 'Mother Mire') && G.orders.fight === 'hold') o.push({ t: 'Set the fight plan to “Charge in”.', do: { orders: { fight: 'charge' } } });
     if (name !== 'Spitter' && name !== 'Mother Mire' && G.orders.fight === 'charge') o.push({ t: 'Set the fight plan to “Stay together”.', do: { orders: { fight: 'hold' } } });
+    const fg = G.embers >= EMBERS && bestForge(G);
+    if (fg) o.push({ t: `Let Wick make ${HEROES[fg.h.job].name}’s ${GEAR[fg.k][0]} stronger.`, do: { forge: 1 } });
     const b = bestBuy(G);
     if (b) o.push({ t: `Buy the ${GEAR[b.k][0]} for ${HEROES[b.b.h.job].name}.`, do: { buy: b.k } });
     if (G.orders.mood === 'brave' && !FLOORS[run.f].boss) o.push({ t: 'Set the walk to “Careful”, so they go around what they can.', do: { orders: { mood: 'careful' } } });
@@ -402,6 +518,10 @@
   function apply(G, d) {
     if (!d) return;
     if (d.orders) Object.assign(G.orders, d.orders);
+    if (d.forge) {
+      const b = bestForge(G);
+      if (b) forge(G, b.h, b.s);
+    }
     if (d.pocket) (G.pocket = d.pocket), (G.pocketLock = true);
     if (d.buy) {
       const b = bestFor(G, d.buy);
@@ -414,6 +534,6 @@
     }
   }
 
-  Object.assign(LS, { MAXLVL, NEED, SLOTS, BLESS, BLESS_AT, levelFor, level, newGame, knownAt, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
+  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
   if (typeof module !== 'undefined') module.exports = LS;
 })(typeof window !== 'undefined' ? window : globalThis);

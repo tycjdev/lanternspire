@@ -173,7 +173,9 @@
 
   /* ---------- gear: a run puts what it finds at risk ---------- */
   // key: [name, kind, price, text, effects, tier]
-  const GEAR = {
+  // everything after floor 10 is made on demand by gearOf in data.js, from its name
+  const made = new Map();
+  const GEAR = new Proxy({
     iron: ['Iron edge', 'blade', 30, '+4 attack', { atk: 4 }, 1],
     thorn: ['Thorn blade', 'blade', 60, '+5 attack, hits from behind +30%', { atk: 5, back: 0.3 }, 2],
     moon: ['Moon sabre', 'blade', 95, '+10 attack', { atk: 10 }, 3],
@@ -199,11 +201,17 @@
     heart: ['Heart stone', 'charm', 55, 'Heals 1.5 health a second', { regen: 1.5 }, 2],
     coin: ['Lucky coin', 'charm', 35, 'Chests give 40% more gold', { gold: 0.4 }, 1],
     pinl: ['Lantern pin', 'charm', 60, 'Carries a small light of its own', { light: 1.8 }, 2],
-  };
+  }, {
+    get(o, k) {
+      if (typeof k !== 'string' || k in o) return o[k];
+      if (!made.has(k)) made.set(k, LS.gearOf ? LS.gearOf(k) : undefined);
+      return made.get(k);
+    },
+  });
   const slotOf = (k) => (GEAR[k][1] === 'armor' || GEAR[k][1] === 'charm' ? GEAR[k][1] : 'weapon');
   const fits = (job, k) => slotOf(k) !== 'weapon' || GEAR[k][1] === HEROES[job].w;
   // gear that does nothing for this hero is never offered to them
-  const useful = (job, k) => fits(job, k) && !(GEAR[k][4].heal && job !== 'mender');
+  const useful = (job, k) => !!GEAR[k] && fits(job, k) && (!GEAR[k][8] || GEAR[k][8] === job) && !(GEAR[k][4].heal && job !== 'mender');
 
   // one thing in Joma's pocket for each climb. It is only used up if it was needed
   const SUPPLY = {
@@ -438,7 +446,7 @@
     let db = F.danger - fl.chests.filter((c) => c.mimic).length * MON.lidjaw.cost;
     const kinds = Object.entries(F.mons),
       tw = kinds.reduce((a, [, w]) => a + w, 0);
-    if (F.boss) fl.mons.push({ type: 'keeper', x: C.cx, y: C.cy - 2, room: C.i, group: 0 });
+    if (F.boss) fl.mons.push({ type: F.boss, x: C.cx, y: C.cy - 2, room: C.i, group: 0 });
     if (F.queen) {
       fl.mons.push({ type: 'queen', x: C.cx, y: Math.min(H - 3, C.cy + 2), room: C.i, group: 99 });
       db -= MON.queen.cost;
@@ -454,7 +462,8 @@
         }
       if (i === 0) type = kinds[0][0];
       const R = mr[i % mr.length],
-        n = Math.max(1, Math.min(Math.round(db / MON[type].cost), type === 'brute' ? 1 + (r() < 0.4 ? 1 : 0) : type === 'biter' ? 3 + Math.floor(r() * 3) : 2 + Math.floor(r() * 2))),
+        P = MON[type].pack,
+        n = Math.max(1, Math.min(Math.round(db / MON[type].cost), P ? P + Math.floor(r() * 3) : MON[type].cost > 2.6 && type !== 'brute' ? 1 + (r() < 0.6 ? 1 : 0) : type === 'brute' ? 1 + (r() < 0.4 ? 1 : 0) : type === 'biter' ? 3 + Math.floor(r() * 3) : 2 + Math.floor(r() * 2))),
         c = freeTile(r, fl, R, 0, R.R - 1.5);
       if (!c) continue;
       for (let j = 0; j < n && db > 0.5; j++) {
@@ -463,6 +472,12 @@
         fl.mons.push({ type, x: p[0], y: p[1], room: R.i, group: i + 1 });
         db -= MON[type].cost;
       }
+    }
+    // somebody with a name, in the middle of the tour
+    if (F.named) {
+      const R = mr[Math.min(1, mr.length - 1)],
+        p = freeTile(r, fl, R, 0, R.R - 2);
+      if (p) fl.mons.push({ type: F.named.type, x: p[0], y: p[1], room: R.i, group: 77, named: 1 });
     }
     // hidden spikes on the paths
     const dS = bfs(fl, [fl.start], true);

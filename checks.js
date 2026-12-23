@@ -4,12 +4,12 @@ const LS = require('./camp.js');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { T } = LS;
 const N = +process.argv[2] || 5000,
-  PARTS = 5;
+  PARTS = 14;
 
 function floors(from, n) {
   const bad = [];
   for (let i = from; i < from + n; i++) {
-    const f = (i % 10) + 1,
+    const f = (i % 100) + 1,
       L = LS.makeFloor(i * 7 + 3, f, i % 4),
       K = (x, y) => y * L.W + x,
       reach = (doors) => {
@@ -37,26 +37,63 @@ function floors(from, n) {
   }
   return bad;
 }
+// a party as it could be on any floor: random gear, skills, paths and blessings
+function anyParty(i) {
+  const r = LS.rng(i * 77 + 5),
+    pick = (l) => l[Math.floor(r() * l.length)],
+    f = (i % 100) + 1,
+    G = LS.newGame(i + 1),
+    s = LS.strengthAt(f);
+  G.cleared = Array.from({ length: f - 1 }, (_, k) => k + 1);
+  G.top = G.floor = f;
+  G.xp = LS.NEED[Math.min(50, Math.max(1, Math.round(f * 0.55 + r() * 8)))];
+  LS.WINDOW.forEach((w) => w[0] < f && LS.gift(G, w[0], pick('ab')));
+  Object.keys(LS.BLESS).forEach((k) => LS.BLESS[k][2] !== 'boss' && LS.BLESS[k][3] <= LS.chapterOf(f) && r() < 0.15 && G.bless.push(k));
+  G.heroes.forEach((h) => {
+    if (LS.level(G) >= 10) LS.choosePath(G, h, pick('ab'));
+    h.on = LS.shuffle(r, LS.known(G, h)).slice(0, LS.slotsAt(LS.level(G)));
+    h.lock.skills = 1;
+    const own = (l) => l.filter((k) => LS.GEAR[k] && LS.useful(h.job, k)),
+      L = LS.LEGENDS.map((l) => `L:${l[0]}@${s}`),
+      S = [0, 1, 2].map((n) => `S:${h.job}.${n}@${s}`),
+      A = LS.ANCIENTS.map((a) => `A:${a[0]}@${s}`),
+      N = Array.from({ length: 12 }, () => LS.rollGear(r, f, 1));
+    LS.SLOTS.forEach((q) => {
+      const l = own(r() < 0.4 ? L : r() < 0.4 ? S : r() < 0.3 ? A : N).filter((k) => LS.slotOf(k) === q);
+      if (f > 3 && l.length) G.stash.push(l[0]), LS.wear(G, h, l[0]);
+      h.lock[q] = 1;
+    });
+  });
+  G.orders = { mood: pick(['brave', 'careful']), fight: pick(['hold', 'charge']) };
+  LS.auto(G);
+  return G;
+}
 function climbs(from, n) {
   const bad = [];
   let runs = 0;
   for (let i = from; i < from + n; i++) {
-    const play = () => {
-      const G = LS.newGame(i);
-      G.xp = LS.NEED[Math.min(9, i % 10)];
-      G.top = G.floor = (i % 10) + 1;
-      LS.auto(G);
-      const R = LS.startRun(G);
-      let k = 0;
-      while (!R.done && k++ < 12000) {
-        R.tick();
-        if (R.ask) R.choose(i % 3 ? 'clear' : 'up');
-      }
-      if (!R.done) bad.push(`floor ${G.floor}, seed ${i}: still going after ${Math.round(R.t)} seconds`);
-      R.u.forEach((u) => (Number.isFinite(u.px + u.py + u.hp) ? 0 : bad.push(`floor ${G.floor}, seed ${i}: a broken number on ${u.type}`)));
-      runs++;
-      return R.sig();
-    };
+    const f = (i % 100) + 1,
+      play = () => {
+        const G = anyParty(i),
+          R = LS.startRun(G);
+        let k = 0;
+        try {
+          while (!R.done && k++ < 14000) {
+            R.tick();
+            if (R.ask) R.choose(i % 3 ? 'clear' : 'up');
+          }
+          LS.report(G, R, LS.finish(G, R));
+          G.bless.concat(Object.keys(G.gifts)).length;
+        } catch (e) {
+          bad.push(`floor ${f}, seed ${i}: ${e.stack.split('\n').slice(0, 3).join(' ')}`);
+          return 0;
+        }
+        if (!R.done) bad.push(`floor ${f}, seed ${i}: still going after ${Math.round(R.t)} seconds, ${R.mode}, ${R.foesAll().filter((e) => e.awake).map((e) => e.type)}`);
+        R.u.forEach((u) => (Number.isFinite(u.px + u.py + u.hp + u.max + u.atk) ? 0 : bad.push(`floor ${f}, seed ${i}: a broken number on ${u.type}`)));
+        if (!Number.isFinite(G.gold + G.xp + G.embers)) bad.push(`floor ${f}, seed ${i}: a broken purse`);
+        runs++;
+        return R.sig();
+      };
     if (play() !== play()) bad.push(`seed ${i}: two climbs with one seed came out different`);
   }
   return { bad, runs };
@@ -77,6 +114,6 @@ if (isMainThread) {
     });
 } else {
   const n = Math.ceil(N / PARTS),
-    c = climbs(workerData * 1000, Math.ceil(N / 125));
+    c = climbs(workerData * 1000, Math.ceil(N / PARTS / 5));
   parentPort.postMessage({ bad: [...floors(workerData * n, n), ...c.bad], runs: c.runs });
 }

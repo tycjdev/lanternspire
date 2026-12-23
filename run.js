@@ -2,7 +2,7 @@
    opens chests and looks for the way up. No drawing in here: the page watches a Run, and checks.js plays thousands.
    Everybody moves freely (px, py), at any angle and speed. x and y are only the tile they happen to be standing on. */
 (function (root) {
-  const LS = root.LS || require('./tower.js');
+  const LS = root.LS || require('./data.js');
   const { rng, mix, GEAR, MON, HIT, FLOORS, T, D4, BIG, HEROES } = LS;
   const DT = 0.1,
     TIME_UP = 900,
@@ -19,6 +19,12 @@
   const PACE = 0.27;
 
   function lootRoll(r, f, rich, coin, dark) {
+    if (f > 10) {
+      const gold = round((4 + f * 1.1) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
+      if (r() > (rich ? 1 : 0.5)) return { gold, item: null };
+      const q = r();
+      return { gold, item: q < 0.14 ? { gem: round(8 + f * 3) } : q < 0.34 ? { ember: round((3 + f * 0.09) * (rich ? 2 : 1)) } : { gear: LS.rollGear(r, f, rich) } };
+    }
     const gold = round((4 + f * 1.1) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
     let item = null;
     if (r() < (rich ? 1 : 0.45)) {
@@ -82,6 +88,13 @@
       this.st = { took: {}, down: [], firstDown: null, traps: 0, chests: 0, big: 0, back: 0, kills: {}, dmg: {}, moths: 0, xp: 0, mons: 0, rests: 0, heal: 0, mix: {}, time: { fight: 0, walk: 0, rest: 0 } };
       this.lvl = camp.lvl || 1;
       this.u = [];
+      // everything that skills, gear, blessings and floors can turn up or down
+      Object.assign(this, { far: 0, healK: 1, partyOut: 1, partyIn: 1, monOut: 1, goldK: 1, bonus: 0, flareK: 1, burnK: 1, unDark: 0, ccMax: 99, monCd: 1, cold: 0, hushMon: 0, loudT: -9, crumbs: 0, fightN: 0, fightT: 0, freeze: 0, rulesT: 0, rulesOn: {}, noBig: 0, dance: 0, bigUp: 0, jogT: 0, angry: 0, hypeAll: 0, mhp: (LS.SCALE[fl.f] || [1])[0] });
+      this.pfx = (camp.bless || []).filter((k) => LS.FX[k]).map((k) => ({ k, f: LS.FX[k], p: 1 }));
+      this.rules = (this.F.rules || []).map((k) => ({ k, f: LS.RULE[k] || {}, n: 6 }));
+      this.slip = this.rules.some((q) => q.k === 'slip');
+      this.posts = this.rules.some((q) => q.k === 'lamps') ? fl.rooms.map((R) => ({ x: R.cx + 2, y: R.cy + 2 })) : [];
+      this.prize = camp.prize || null;
       camp.heroes.forEach((h, i) => {
         const s = SPOT[h.job];
         this.u.push(this.hero(h, fl.start.x + s[1], fl.start.y + s[0], i));
@@ -90,6 +103,8 @@
       fl.mons.forEach((m) => {
         const u = this.mon(m.type, m.x, m.y, m.group);
         if (m.type === 'queen') u.nest = true;
+        if (m.type === this.F.boss) u.main = 1;
+        if (m.named) this.christen(u, this.F.named);
       });
       this.chests.forEach((c) => {
         if (!c.mimic) return;
@@ -100,6 +115,8 @@
       this.ground = 0;
       for (const c of this.tile) if (c !== T.WALL) this.ground++;
       this.pickBearer();
+      this.u.forEach((u) => (u.team ? this.on('born', u) : this.on('init', u)));
+      this.pfx.forEach((q) => q.f.start && q.f.start(this, this.u[0], q));
       if (this.pocket === 'flare') {
         const s = fl.stairs;
         for (let y = s.y - 5; y <= s.y + 5; y++) for (let x = s.x - 5; x <= s.x + 5; x++) if (this.inn(x, y)) this.known[this.K(x, y)] = 1;
@@ -120,14 +137,30 @@
         hp = round((j.hp * lv + (m.hp || 0)) * (b.warm ? 1.06 : 1)),
         sk = {};
       (h.on || []).forEach((k) => (sk[k] = 1));
-      const pa = this.lvl >= 10 ? h.path || null : null;
+      const pa = this.lvl >= 10 ? h.path || null : null,
+        fx = [];
+      // what this hero can do besides the basics: skills, the mastery, and what they wear
+      const at = Object.fromEntries(LS.skillList(h.job, pa));
+      Object.keys(sk).forEach((k) => LS.FX[k] && fx.push({ k, f: LS.FX[k], sk: 1, p: min(1, 0.6 + 0.04 * (this.lvl - (at[k] || 1))) }));
+      if (pa && this.lvl >= LS.MASTER_AT) fx.push({ k: `${h.job}.${pa}4`, f: LS.FX[`${h.job}.${pa}4`] || {}, sk: 1, p: 1 });
+      let set = 0;
+      Object.values(h.gear || {}).forEach((k) => {
+        const g = k && GEAR[k];
+        if (!g) return;
+        if (g[7] && LS.FX[g[7]]) fx.push({ k: g[7], f: LS.FX[g[7]], p: 1 });
+        if (g[6] === 2) set++;
+      });
+      for (const n of [2, 3]) if (set >= n) fx.push({ k: h.job + '.set' + n, f: LS.FX[h.job + '.set' + n], p: 1 });
       if (pa === 'b' && h.job === 'bell') sk.march = 1;
       return this.unit({
         team: 0,
+        revs: 1,
         type: h.job,
         name: j.name,
         x,
         y,
+        fx,
+        rk: 1,
         slot: i,
         m,
         sk,
@@ -141,11 +174,156 @@
         range: max(1, j.range + (m.range || 0) + (sk.eye ? 1 : 0) + (pa === 'a' && h.job === 'archer' ? 2 : 0)),
       });
     }
+    /* ---------- hooks: see power.js ---------- */
+    on(h, u, ...a) {
+      const l = u.fx;
+      if (l) for (let i = 0; i < l.length; i++) l[i].f[h] && !(l[i].sk && u.mute > this.t) && l[i].f[h](this, u, l[i], ...a);
+      if (!u.team) for (let i = 0; i < this.pfx.length; i++) this.pfx[i].f[h] && this.pfx[i].f[h](this, u, this.pfx[i], ...a);
+    }
+    some(h, u, ...a) {
+      const l = u.fx || [];
+      for (let i = 0; i < l.length; i++) if (l[i].f[h] && !(l[i].sk && u.mute > this.t) && l[i].f[h](this, u, l[i], ...a)) return true;
+      if (!u.team) for (const q of this.pfx) if (q.f[h] && q.f[h](this, u, q, ...a)) return true;
+      return false;
+    }
+    prod(h, u, ...a) {
+      let v = 1;
+      const l = u.fx || [];
+      for (let i = 0; i < l.length; i++) if (l[i].f[h]) v *= l[i].f[h](this, u, l[i], ...a) || 1;
+      return v;
+    }
+    each(h, ...a) {
+      for (const u of this.u) if (!u.team && !u.out) this.on(h, u, ...a);
+    }
+    tell(u, name) {
+      this.e('tell', { id: u.id, x: u.px, y: u.py, name });
+    }
+    // a boss says what it is about to do
+    show(u, name) {
+      this.e('move', { id: u.id, x: u.px, y: u.py, name });
+    }
+    christen(u, n) {
+      u.named = n.name;
+      u.name = n.name;
+      u.trait = n.trait;
+      u.hp = u.max = round(u.max * 2.1);
+      u.atk *= 1.15;
+      u.big1 = 1.3;
+      u.fx = [...(u.fx || []), { k: n.trait, f: LS.MOB[n.trait === 'Sticky' ? 'Sticky2' : n.trait], p: 1 }];
+    }
+    spawn(type, x, y, group, o = {}) {
+      if (this.u.length > 90) return null;
+      for (let i = 0; i < 10; i++) {
+        const a = this.r() * 6.28,
+          X0 = x + (i ? Math.cos(a) * (0.4 + i * 0.2) : 0),
+          Y0 = y + (i ? Math.sin(a) * (0.4 + i * 0.2) : 0);
+        if (!MON[type].fly && !this.free(X0, Y0, 0.35)) continue;
+        const b = this.mon(type, X0, Y0, group);
+        Object.assign(b, { awake: true, born: this.t, next: this.t + 0.8 }, o);
+        return b;
+      }
+      return null;
+    }
+    behind(u, e) {
+      const dx = e.px - u.px,
+        dy = e.py - u.py;
+      return (dx * e.face[0] + dy * e.face[1]) / (hypot(dx, dy) || 1) > 0.3;
+    }
+    // health back, as a part of the whole. quiet: no number on screen
+    fix(p, part, quiet) {
+      if (p.out || p.gone || !(part > 0) || p.noheal > this.t) return;
+      const v = min(p.max - p.hp, part * p.max * (p.team ? 1 : this.healK));
+      if (v <= 0) return;
+      p.hp += v;
+      if (!p.team) this.st.heal += v;
+      if (!quiet && v >= 1) this.e('heal', { id: p.id, x: p.px, y: p.py, v: round(v) });
+    }
+    // Lukrecia's light jumps to the closest monster
+    glow(u, k) {
+      const e = this.foesAll().filter((m) => m.awake && !m.hidden && !m.under && !m.veil && man(m, u) < 7).sort((a, b) => hyp(a, u) - hyp(b, u))[0];
+      if (!e) return;
+      if (u.stand && this.heroes().reduce((a, h) => a + h.hp / h.max, 0) < 3) k *= 3;
+      this.e('shot', { a: u.id, x: e.px, y: e.py, c: 'spark', to: e.id });
+      this.pend(0.3, () => {
+        if (e.gone) return;
+        if (u.bright) e.weakT = this.t + 3;
+        this.hurt(e, u.atk * k, u, null, 'Light');
+      });
+    }
+    // things that go wrong for a hero: stun, slow, mute, blind, sleep, sad, ice, grab, push
+    iscc(h, k) {
+      if (this.some('cc', h, k)) return true;
+      return this.u.some((p) => !p.team && !p.out && p !== h && p.fx.some((q) => q.f.palcc && q.f.palcc(this, p, q, h, k)));
+    }
+    cc(h, k, d) {
+      if (h.team || h.out || this.iscc(h, k)) return;
+      d = min(d, this.ccMax);
+      const t = this.t + d,
+        F = { stun: 'stun', slow: 'slow', mute: 'mute', blind: 'blind', sleep: 'stun', sad: 'sad', ice: 'ice' }[k];
+      if (k === 'sleep') h.zzz = t;
+      const was = h[F] > this.t;
+      h[F] = max(h[F] || 0, t);
+      if (!was && k !== 'slow' && k !== 'stun') this.tell(h, { mute: 'Shhh!', blind: 'Can’t see!', sleep: 'Zzz', sad: 'So sad', ice: 'Frozen!' }[k]);
+    }
+    // somebody holds a hero. Friends standing close get them out sooner
+    grab(m, h, d, how) {
+      if (h.grab || h.out || this.iscc(h, 'grab')) return;
+      h.grab = { by: m, left: min(d, this.ccMax), how: how || 'held' };
+      h.wp = null;
+      this.tell(h, { lift: 'Up, up, up!', shut: 'Shut in!', chair: 'Can’t get up!' }[how] || 'Stuck!');
+    }
+    steal(h, m, d) {
+      const l = Object.keys(h.sk);
+      if (!l.length || this.iscc(h, 'mute')) return;
+      const k = l[floor(this.r() * l.length)];
+      delete h.sk[k];
+      const f = h.fx.filter((q) => q.k === k);
+      h.fx = h.fx.filter((q) => q.k !== k);
+      (this.eaten = this.eaten || []).push({ h, k, f, m, t: this.t + d });
+      this.tell(h, (LS.SKILLS[k] || [k])[0] + ' is gone!');
+    }
+    giveBack(m, all) {
+      let one = 0;
+      this.eaten = (this.eaten || []).filter((q) => {
+        if (!((m && q.m === m && (all || !one++)) || q.t <= this.t)) return true;
+        q.h.sk[q.k] = 1;
+        q.h.fx.push(...q.f);
+        this.tell(q.h, 'Got it back!');
+        return false;
+      });
+    }
+    // something that hurts everybody in a circle, by a part of their health
+    area(x, y, r, part, src) {
+      for (const u of this.u) {
+        if (u.out || u.gone || u.hidden || u.under || u.veil || hypot(u.px - x, u.py - y) > r) continue;
+        if (u.team && !u.awake) continue;
+        this.hurt(u, u.max * part * (u.team ? (big(u.type) ? 0.15 : 1.4) : 1), null, src);
+      }
+    }
+    // a line across the field, past the party. First a warning, then whatever comes
+    lane(w, d, part, src) {
+      const L = this.bearer;
+      if (!L) return;
+      const hor = this.r() < 0.5,
+        c = (hor ? L.py : L.px) + (this.r() - 0.5) * 3,
+        m = hor ? L.px : L.py;
+      this.e('lane', { hor: hor ? 1 : 0, c, m, w, d, big: w > 2 ? 1 : 0 });
+      this.pend(d, () => {
+        for (const u of this.u) {
+          if (u.out || u.gone || u.hidden || u.under || u.veil || (u.team && !u.awake)) continue;
+          if (abs((hor ? u.py : u.px) - c) > w / 2 || abs((hor ? u.px : u.py) - m) > 13) continue;
+          this.hurt(u, u.max * part * (u.team ? (big(u.type) ? 0.15 : 1.4) : 1), null, src);
+          if (!u.team) this.cc(u, 'stun', 0.5);
+        }
+      });
+    }
     mon(type, x, y, group) {
       const M = MON[type],
         S = LS.SCALE[this.f] || [1, 1],
         hp = round(M.hp * S[0]);
       const u = this.unit({ team: 1, type, art: M.art, name: M.name, x, y, hp, max: hp, atk: M.atk * S[1], cd: M.cd, mv: M.mv, range: M.range, fly: M.fly, dig: M.dig, group, awake: false, home: { x, y } });
+      if (LS.MOB[type]) u.fx = [{ k: type, f: LS.MOB[type], p: 1 }];
+      if (type === 'spitter' || type === 'moth') u.cool.x = 0;
       const a = this.r() * 6.28;
       u.face = [Math.sin(a), Math.cos(a)];
       this.u.push(u);
@@ -204,13 +382,15 @@
     radius() {
       const lamp = this.u.some((u) => u.type === 'lamp' && u.pa === 'b' && !u.out) ? 2 : 0,
         moths = this.u.filter((u) => u.type === 'moth' && !u.gone && u.awake && this.bearer && man(u, this.bearer) <= 1).length;
-      return max(2.2, (this.F.dark ? 4.6 : 7) + lamp + (this.bless.wick ? 1 : 0) - this.dim - moths * 0.9);
+      return max(this.part === 2 ? 1.6 : 2.2, (this.F.dark ? 4.6 + 2.4 * this.unDark : 7) + lamp + this.far * 0.8 + (this.bless.wick ? 1 : 0) - this.dim - (this.mothPals ? -moths * 0.4 : moths * 0.9));
     }
     lightList() {
       const b = this.bearer,
         l = [];
       if (b) l.push({ x: b.x, y: b.y, r: this.radius(), lantern: 1 });
       this.flares.forEach((f) => l.push({ x: round(f.x), y: round(f.y), r: f.r }));
+      if (this.friend && b) l.push({ x: round(b.px + this.head[0] * 5), y: round(b.py + this.head[1] * 5), r: 2.8, friend: 1 });
+      this.posts.forEach((p) => l.push({ x: p.x, y: p.y, r: 3.2, pin: 1 }));
       this.u.forEach((u) => !u.team && !u.out && l.push({ x: u.x, y: u.y, r: 1.8 + (u.m.light || 0) + (u.m.lens ? 1.5 : 0), pin: 1 }));
       return l;
     }
@@ -266,7 +446,7 @@
             }
           }
       }
-      const eye = this.heroes().some((u) => u.sk.eye || u.m.lens) ? 6 : 1.6;
+      const eye = this.heroes().some((u) => u.sk.eye || u.m.lens || u.m.spot) ? 6 : 1.6;
       this.traps.forEach((p) => {
         if (p.seen || !this.vis[this.K(p.x, p.y)]) return;
         const who = this.heroes().find((u) => hyp(u, p) <= eye);
@@ -301,7 +481,7 @@
       }
     }
     seen(m) {
-      if (m.gone || m.hidden || m.under) return false;
+      if (m.gone || m.hidden || m.under || m.veil) return false;
       if (m.mark > this.t) return true;
       if (this.bless.sight && this.bearer && hyp(m, this.bearer) < 14 && !this.F.dark) return true;
       if (!this.vis[this.K(m.x, m.y)]) return false;
@@ -445,8 +625,17 @@
         else if (this.lag) v *= 0.55;
         for (const q of this.u) if (!q.team && !q.out && q.m.slow) v *= 0.9;
       }
+      if (!u.team) {
+        v *= this.prod('mv', u);
+        if (this.mode === 'walk' && this.jogT > this.t) v *= 1.2;
+        if (this.cold && !(u.warmT > this.t)) v *= 1 - this.cold;
+        if (this.lastT > this.t) v *= 1.6;
+      } else {
+        if (u.fx) v *= this.prod('mv', u);
+        if (u.hype > this.t || this.hypeAll > this.t) v *= 1.2;
+      }
       if (u.slow > this.t || u.chill > this.t) v *= 0.55;
-      if (!u.fly && !u.under && this.tl(u.x, u.y) === T.WATER && !(!u.team && this.pocket === 'rope')) v *= 0.6;
+      if (!u.fly && !u.under && this.tl(u.x, u.y) === T.WATER && !(!u.team && (this.pocket === 'rope' || this.iscc(u, 'slow')))) v *= 0.6;
       if (u.out) v *= 0.8;
       if (u.team && !u.awake) v *= 0.3;
       return v;
@@ -467,7 +656,7 @@
       }
       let wx = 0,
         wy = 0;
-      const held = u.stun > this.t || u.ice > this.t;
+      const held = u.stun > this.t || u.ice > this.t || !!u.grab || (u.team && this.freeze > this.t);
       if (u.wp && !held) {
         const dx = u.wp[0] - u.px,
           dy = u.wp[1] - u.py,
@@ -479,8 +668,9 @@
           wy = (dy / L) * v;
         }
       }
-      u.vx += (wx - u.vx) * 0.42;
-      u.vy += (wy - u.vy) * 0.42;
+      const grip = this.slip && !u.fly ? 0.13 : 0.42;
+      u.vx += (wx - u.vx) * grip;
+      u.vy += (wy - u.vy) * grip;
       let sx = 0,
         sy = 0;
       if (!u.under && !held)
@@ -496,6 +686,10 @@
           sx += (L < 0.02 ? 1 - 2 * (u.id & 1) : dx / L) * f;
           sy += (L < 0.02 ? 1 : dy / L) * f;
         }
+      for (const q of this.rules) {
+        const w = q.f.move && !u.out && q.f.move(this, u, q);
+        if (w) (sx += w[0]), (sy += w[1]);
+      }
       const nx = u.px + (u.vx + sx) * DT,
         ny = u.py + (u.vy + sy) * DT;
       if (u.fly || u.under) {
@@ -528,12 +722,13 @@
     }
     stepOn(u) {
       const p = this.traps.find((q) => q.x === u.x && q.y === u.y && !q.fired);
-      if (!p) return;
+      if (!p || u.feather) return;
       p.fired = p.seen = true;
+      this.each('trap', u);
       this.st.traps++;
       this.e('trap', { x: p.x, y: p.y, dud: this.bless.boot && this.st.traps === 1 ? 1 : 0 });
       if (this.bless.boot && this.st.traps === 1) return;
-      this.hurt(u, 20 * (1 + (this.f - 1) * 0.1), null, 'Spikes');
+      this.hurt(u, this.f > 10 ? u.max * 0.15 : 20 * (1 + (this.f - 1) * 0.1), null, 'Spikes');
       u.slow = this.t + 2;
     }
     aim(u, p) {
@@ -813,14 +1008,19 @@
       return true;
     }
     heal(m, p, k = 1) {
-      const v = k * (12 + m.atk * 0.55) * (1 + (m.m.heal || 0)) * (m.sk.mend ? 1.5 : 1) * (m.pa === 'a' ? 1.4 : 1),
+      const v = k * (12 + m.atk * 0.55 + (this.f > 10 ? m.atk * 0.12 : 0)) * (1 + (m.m.heal || 0)) * (m.sk.mend ? 1.5 : 1) * (m.pa === 'a' ? 1.4 : 1),
         f = (q, g) => {
-          const h = min(q.max - q.hp, round(v * g));
+          if (q.noheal > this.t) return;
+          const c = { v: v * g * this.healK };
+          this.on('mend', m, q, c);
+          this.on('got', q, m, c);
+          const h = min(q.max - q.hp, round(c.v));
           q.hp += h;
           this.st.heal += h;
           if (h > 0) {
             this.charge(m, h * 0.25 * (m.pa === 'a' ? 2 : 1));
             this.e('heal', { id: q.id, x: q.px, y: q.py, v: h });
+            if (g === 1) this.on('mended', m, q, h);
           }
         };
       f(p, 1);
@@ -829,7 +1029,7 @@
       this.e('cast', { a: m.id, x: p.px, y: p.py, c: 'heal' });
       // healing light dazzles shadows standing near
       this.foesAll().forEach((e) => MON[e.type].sly && e.awake && man(e, p) <= 2 && this.dazzle(e));
-      m.next = this.t + m.cd;
+      m.next = this.t + m.cd * this.prod('pace', m);
     }
     openChest(u, c) {
       this.aim(u, c);
@@ -848,8 +1048,15 @@
         return;
       }
       this.st.chests++;
+      if (this.prize && !c.mimic) {
+        this.found.push({ gear: this.prize, prize: 1 });
+        this.e('prize', { x: c.x, y: c.y, item: { gear: this.prize } });
+        this.gotPrize = this.prize;
+        this.prize = null;
+      }
       const coin = max(0, ...this.heroes().map((h) => h.m.gold || 0)) + (this.phase === 'clear' ? 0.25 : 0),
         L = lootRoll(this.r, this.f, c.rich, coin, this.F.dark);
+      L.gold = round(L.gold * this.goldK);
       this.gold += L.gold;
       if (L.item) this.found.push(L.item);
       this.e('chest', { x: c.x, y: c.y, gold: L.gold, item: L.item, rich: c.rich });
@@ -860,11 +1067,11 @@
     /* ---------- fighting ---------- */
     noticed() {
       if (this.giveUp > this.t) return [];
-      return this.foesAll().filter((m) => m.awake && !m.hidden && (this.seen(m) || m.hitT > this.t - 2.5 || m.shotT > this.t - 2.5));
+      return this.foesAll().filter((m) => m.awake && !m.hidden && !m.veil && !(m.tame > this.t) && (this.seen(m) || m.hitT > this.t - 2.5 || m.shotT > this.t - 2.5));
     }
     charge(u, v) {
       if (u.rage !== undefined && u.rage < 100) {
-        u.rage = min(100, u.rage + v);
+        u.rage = min(100, u.rage + v * (u.rk || 1));
         if (u.rage >= 100) this.e('ready', { id: u.id });
       }
     }
@@ -872,7 +1079,29 @@
       return u.range > 1 ? man(u, e) <= u.range && this.los(u, e) : man(u, e) <= (big(e.type) || big(u.type) ? 1.35 : 0.95);
     }
     hurt(e, v, by, src, tag) {
-      if (e.gone || e.out || e.under) return;
+      if (e.gone || e.out || e.under || e.veil) return;
+      const c = { v, tag, src };
+      if (e.team) {
+        if (by && !by.team) {
+          this.on('deal', by, e, c);
+          for (const p of this.u) if (!p.team && !p.out) this.on('pdeal', p, by, e, c);
+          c.v *= this.partyOut * (this.angry > this.t ? 1.25 : 1) * (this.rulesT > this.t && this.rulesOn['Stronger!'] ? 1 + 0.2 * this.rulesOn['Stronger!'] : 1);
+          if (by.sad > this.t) c.v *= 0.5;
+        }
+        if (e.fx) this.on('inn', e, by, c);
+        if (e.crack > this.t) c.v *= 1.25;
+        if (e.gone) return;
+      } else {
+        if (e.safe > this.t) return this.e('miss', { id: e.id, x: e.px, y: e.py });
+        if (by && by.team) c.v *= this.monOut * (by.weakT > this.t ? 0.75 : 1) * (this.posts.length && this.posts.some((q) => hypot(q.x - by.px, q.y - by.py) < 3.2) ? 0.7 : 1);
+        this.on('inn', e, by, c);
+        for (const p of this.u) if (!p.team && !p.out && p !== e) this.on('pal', p, e, by, c);
+        c.v *= this.partyIn * (this.rulesT > this.t && this.rulesOn['Tougher!'] ? 1 - 0.22 * this.rulesOn['Tougher!'] : 1);
+        if (e.out) return;
+        if (c.v <= 0 && v > 0) return this.e('miss', { id: e.id, x: e.px, y: e.py });
+      }
+      v = c.v;
+      tag = c.tag;
       if (!e.team) {
         v *= 1 - (e.m.def || 0);
         if (e.sk.iron) v *= 0.8;
@@ -899,9 +1128,20 @@
       if (e.team && !e.awake) this.wake(e);
       if (e.team) e.hitT = this.t;
       this.e('dmg', { id: e.id, x: e.px, y: e.py, v, tag, team: e.team, src: src || (by && by.type) });
+      if (!e.team && by && e.hp > 0) this.on('struck', e, by);
+      if (e.team && by && !by.team && by.range === 1 && this.u.some((h) => h.grab && h.grab.by === e)) this.u.forEach((h) => h.grab && h.grab.by === e && (h.grab.left -= 0.8));
       if (e.hp > 0) return;
+      if (!e.team) {
+        // somebody may have an answer to this
+        if (this.some('save', e, by) || this.u.some((p) => !p.team && !p.out && p !== e && this.some('palsave', p, e, by))) {
+          e.hp = max(1, e.hp);
+          return;
+        }
+        if (this.heroes().length === 1 && this.u.some((p) => !p.team && this.some('last', p))) return;
+      }
       e.hp = 0;
       e.wp = null;
+      e.grab = null;
       if (e.team) {
         e.gone = true;
         e.goneT = this.t;
@@ -909,9 +1149,23 @@
         this.st.xp += e.egg ? 0 : MON[e.type].xp;
         if (by && !by.team) this.st.kills[by.type] = (this.st.kills[by.type] || 0) + 1;
         this.e('gone', { id: e.id, x: e.px, y: e.py, type: e.type });
-        if (e.type === 'keeper') {
+        this.crumbs++;
+        if (e.fx) this.on('die', e, by);
+        this.rules.forEach((q) => q.f.die && q.f.die(this, e));
+        if (by && !by.team) this.on('kill', by, e);
+        this.each('anykill', e);
+        if (e.named) {
+          this.st.named = 1;
+          this.bonus++;
+          this.e('named', { x: e.px, y: e.py, name: e.named });
+        }
+        if (e.main && this.sealed && !this.foesAll().some((q) => q.main)) {
           this.sealed = false;
-          this.foesAll().forEach((q) => q.group === 0 && (q.hp = 0, q.gone = true, (q.goneT = this.t)));
+          this.dim = 0;
+          this.cold = 0;
+          this.noBig = 0;
+          this.foesAll().forEach((q) => (q.group === 0 || q.egg) && ((q.hp = 0), (q.gone = true), (q.goneT = this.t)));
+          this.u.forEach((h) => (h.grab = null));
           this.e('unseal', {});
         }
         if (e.type === 'queen') this.st.queen = 1;
@@ -925,9 +1179,11 @@
       if (!this.st.firstDown) this.st.firstDown = { type: e.type, by: n, t: this.t, dark: this.F.dark && !this.lit(e) };
       this.e('down', { id: e.id, x: e.px, y: e.py, job: e.type });
       this.say(e, 'down');
+      this.each('dn', e);
       const m = this.u.find((q) => !q.team && !q.out && q.sk.revive && !q.cool.revive);
       if (m) {
-        m.cool.revive = 1e9;
+        if (--m.revs > 0) m.cool.revive = 0;
+        else m.cool.revive = 1e9;
         this.pend(1.2, () => {
           if (!e.out || m.out) return;
           this.up(e, 0.4);
@@ -980,7 +1236,10 @@
         tag = 'Back';
         if (!u.team) this.st.back++;
       }
+      const c = { back };
       if (!u.team) {
+        if (u.blind > this.t && this.r() < 0.55) return this.e('miss', { id: e.id, x: e.px, y: e.py });
+        if (u.luckT > this.t && this.r() < 0.14 * u.luck) return this.e('miss', { id: e.id, x: e.px, y: e.py });
         const M = MON[e.type],
           h = HIT[u.type];
         if (M.front && !back && dot < -0.2 && u.range === 1 && e.ice <= this.t) {
@@ -1027,13 +1286,19 @@
         if (this.F.dark && !this.lit(e)) v *= MON[u.type].sly ? 1.4 : 1.2;
         if (u.type === 'spitter' && man(u, e) < 1.6) v *= 0.6;
       }
-      this.hurt(e, v * (0.92 + this.r() * 0.16), u, null, tag);
+      c.v = v * (0.92 + this.r() * 0.16);
+      c.tag = tag;
+      if (u.fx) this.on('out', u, e, c);
+      this.hurt(e, c.v, u, null, c.tag);
+      if (u.fx && !(u.team && (e.out || u.gone))) this.on('hit', u, e, c);
       if (!u.team || e.gone || e.out || !e.sk.riposte || u.range > 1 || this.r() > 0.35) return;
       this.aim(e, u);
       this.e('swing', { a: e.id, x: u.px, y: u.py, riposte: 1 });
       this.strike(e, u, 0.8, 1);
     }
     stunIt(e, d) {
+      if (!e.team) return this.cc(e, 'stun', d);
+      if (e.nap > this.t) return;
       if (big(e.type)) {
         if (e.stunImm > this.t) return;
         d *= 0.45;
@@ -1043,7 +1308,7 @@
       e.wind = 0;
     }
     burnIt(e, s) {
-      e.burn = max(e.burn, this.t + s);
+      e.burn = max(e.burn, this.t + s * (e.team ? this.burnK : 1));
       e.bt = e.bt || this.t + 0.5;
     }
     push(e, u, d) {
@@ -1059,7 +1324,8 @@
       const T0 = this.t,
         near = (n, p = u) => foes.filter((e) => man(e, p) <= n),
         boss = foes.some((e) => big(e.type));
-      if (T0 - this.lastBig < 2.2) return false;
+      if (T0 - this.lastBig < 2.2 || this.noBig > T0 || u.mute > T0) return false;
+      const great = this.lvl >= LS.GREAT_AT;
       const go = (t, hits, at) => {
           u.rage = 0;
           u.next = T0 + t;
@@ -1069,6 +1335,12 @@
           this.st.bigs = this.st.bigs || {};
           this.st.bigs[u.type] = (this.st.bigs[u.type] || 0) + 1;
           this.e('big', { id: u.id, type: u.type, name: BIG[u.type][0], x: u.px, y: u.py, hits, at: at || { x: u.px, y: u.py } });
+          this.loudT = T0;
+          this.on('big', u);
+          this.each('anybig', u);
+          this.rules.forEach((q) => q.f.big && q.f.big(this, u));
+          if (great && u.type === 'bell') this.heroes().forEach((h) => h !== u && this.charge(h, 25));
+          if (great && u.type === 'dancer') this.gold += round(hits.length * this.f * 0.15);
           return true;
         },
         P = (e) => ({ x: e.px, y: e.py, id: e.id }),
@@ -1077,7 +1349,7 @@
         const f = near(3.6);
         if (f.length < 3 && !(boss && f.length)) return false;
         u.shield = 40 + u.max * 0.25;
-        if (u.pa === 'a') pals.forEach((p) => p !== u && man(p, u) <= 2.5 && (p.shield = max(p.shield, 40)));
+        if (u.pa === 'a' || great) pals.forEach((p) => p !== u && man(p, u) <= 2.5 && (p.shield = max(p.shield, 40, this.f > 10 ? p.max * 0.2 : 0)));
         this.pend(0.55, () => {
           this.e('slam', { x: u.px, y: u.py, r: 3.6 });
           f.forEach((e) => {
@@ -1098,7 +1370,7 @@
       if (u.type === 'archer') {
         const f = foes.filter((e) => man(e, u) <= 9).sort((a, b) => hyp(a, u) - hyp(b, u)).slice(0, 8);
         if (f.length < 3 && !boss) return false;
-        const n = max(6, f.length);
+        const n = max(6, f.length) + (great ? 6 : 0);
         for (let i = 0; i < n; i++) {
           const e = f[i % f.length];
           this.pend(0.75 + i * 0.07, () => {
@@ -1123,6 +1395,7 @@
           this.foesAll().forEach((e) => {
             if (e.hidden || man(e, { x, y }) > 2.4) return;
             this.hurt(e, u.atk * 2.2, u, 'big', 'Sun');
+            if (great && !e.gone) this.stunIt(e, 1);
             if (!e.gone) this.burnIt(e, 3);
           });
         });
@@ -1134,13 +1407,14 @@
         if (hurt < 1.5 && !fallen) return false;
         this.pend(0.65, () => {
           this.heroes().forEach((p) => {
-            const v = round(min(p.max - p.hp, p.max * 0.45));
+            const v = p.noheal > this.t ? 0 : round(min(p.max - p.hp, p.max * 0.45));
             p.hp += v;
             this.st.heal += v;
             if (v) this.e('heal', { id: p.id, x: p.px, y: p.py, v, big: 1 });
           });
           this.foesAll().forEach((e) => MON[e.type].sly && e.awake && this.dazzle(e));
           if (fallen && fallen.out) this.up(fallen, 0.4);
+          if (great) this.u.forEach((p) => !p.team && p.out && this.up(p, 0.4));
         });
         return go(1.3, pals.map(P), mid(pals));
       }
@@ -1180,25 +1454,54 @@
         u.wp = null;
         return;
       }
+      if (u.grab) {
+        u.next = T0 + 0.2;
+        return;
+      }
+      if (this.dance > T0 || (u.charm > T0 && this.r() < 0.5)) {
+        // everybody dance
+        const a = this.r() * 6.28,
+          x = u.px + Math.cos(a) * 1.6,
+          y = u.py + Math.sin(a) * 1.6;
+        if (this.free(x, y, 0.35)) u.wp = [x, y];
+        u.next = T0 + 0.5;
+        return;
+      }
+      if (u.charm > T0) {
+        const p = this.heroes().filter((q) => q !== u).sort((a, b) => hyp(a, u) - hyp(b, u))[0];
+        if (p && this.reach(u, p)) {
+          this.aim(u, p);
+          this.e(u.range > 1 ? 'shot' : 'swing', { a: u.id, x: p.px, y: p.py, c: 'spark', to: p.id });
+          this.hurt(p, min(p.max * 0.12, u.atk * 0.7), null, 'A cosy friend');
+          u.next = T0 + u.cd;
+        } else if (p) (this.walkTo(u, p.px, p.py, true), (u.next = T0 + 0.2));
+        else u.next = T0 + 0.3;
+        return;
+      }
+      if (u.mute > T0 && !u.sk0) (u.sk0 = u.sk), (u.sk = {});
+      else if (u.sk0 && !(u.mute > T0)) (u.sk = { ...u.sk0, ...u.sk }), (u.sk0 = null);
       const foes = this.noticed().filter((e) => !e.under),
         pals = this.heroes(),
         ready = (k, s) => u.sk[k] && !(u.cool[k] > T0) && ((u.cool[k] = T0 + s), (u.full = { ...u.full, [k]: s }), 1),
-        pace = pals.some((q) => q !== u && q.sk.march && man(q, u) <= 3 + (q.sk.echo ? 1 : 0)) ? 0.8 : 1,
+        pace0 = pals.some((q) => q !== u && q.sk.march && man(q, u) <= 3 + (q.sk.echo ? 1 : 0)) ? 0.8 : 1,
+        pace = pace0 * this.prod('pace', u) * pals.reduce((a, q) => (q === u ? a : a * this.prod('ppace', q, u)), 1) * (this.rulesT > T0 && this.rulesOn['Faster!'] ? 1 - 0.18 * this.rulesOn['Faster!'] : 1) * (this.lastT > T0 ? 0.5 : 1),
         B = this.bearer || u,
         hold = this.orders.fight === 'hold';
       if (u.rage >= 100 && this.bigMove(u, foes, pals)) return;
       if (u.sk.toll) {
-        const R = 2.4 + (u.sk.echo ? 1 : 0),
+        const R = 2.4 + (u.sk.echo ? 1 : 0) + (u.wideBell || 0),
           f = foes.filter((e) => man(e, u) <= R),
           ice = f.some((e) => e.ice > T0);
         // she waits a moment if something close is about to freeze
-        if ((f.length >= 2 || ice || f.some((e) => e.wind)) && ready('toll', 7)) {
+        if ((f.length >= 2 || ice || f.some((e) => e.wind)) && ready('toll', 7 * (u.bellCd || 1))) {
+          this.loudT = T0;
           const k = (1 + (u.m.ring || 0)) * (u.pa === 'a' ? 2 : 1);
           this.e('ring', { id: u.id, x: u.px, y: u.py, r: R });
           f.forEach((e) => {
             if (e.ice > T0) this.shatter(e, u);
             if (!e.gone) this.stunIt(e, 1.4 * k);
           });
+          this.on('toll', u, f.filter((e) => !e.gone));
           u.next = T0 + 0.7;
           u.wp = null;
           return;
@@ -1209,7 +1512,7 @@
           const ws = pals.filter((p) => man(p, u) <= 6 && p.shield <= 0 && p.hp < p.max * 0.9 && foes.some((f) => man(f, p) <= 3)).sort((a, b) => a.hp / a.max - b.hp / b.max);
           if (ws[0] && ready('ward', 6)) {
             (u.pa === 'b' ? ws : [ws[0]]).forEach((p) => {
-              p.shield = 25 + this.lvl * 3;
+              p.shield = max(25 + this.lvl * 3, this.f > 10 ? p.max * 0.16 : 0);
               this.e('ward', { id: p.id, x: p.px, y: p.py });
             });
             u.next = T0 + 0.6;
@@ -1239,6 +1542,7 @@
             foes.forEach((q) => man(q, { x, y }) <= 1.8 && (q.wet = T0 + 6));
             this.e('splash', { x, y });
             u.tg = f.id;
+            this.on('stepped', u);
             u.next = T0 + 0.2;
             return;
           }
@@ -1248,7 +1552,7 @@
       let e;
       if (u.type === 'lamp' && near.length) e = near.map((f) => [f, foes.filter((q) => man(q, f) <= 1.4).length * 2 + (big(f.type) ? 1 : 0) - (f.ice > T0 && !u.sk.trim ? 5 : 0)]).sort((a, b) => b[1] - a[1] || a[0].id - b[0].id)[0][0];
       else if (near.length) {
-        const like = (f) => (u.type === 'archer' ? (f.wet > T0 ? 60 : 0) + (f.fly ? 50 : 0) + (f.type === 'spitter' ? 15 : 0) : 0) + (u.type === 'warden' || u.type === 'bell' ? (f.ice > T0 ? 90 : 0) : 0) + (f.id === u.tg ? 25 : 0) + (MON[f.type].weak === HIT[u.type] ? 20 : 0) - (f.hp / f.max) * 30;
+        const like = (f) => (u.type === 'archer' ? (f.wet > T0 ? 60 : 0) + (f.fly ? 50 : 0) + (f.type === 'spitter' ? 15 : 0) + (this.u.some((h) => h.grab && h.grab.by === f) ? 80 : 0) : 0) + (u.type === 'warden' || u.type === 'bell' ? (f.ice > T0 ? 90 : 0) : 0) + (f.id === u.tg ? 25 : 0) + (MON[f.type].weak === HIT[u.type] ? 20 : 0) - (f.hp / f.max) * 30;
         e = near.sort((a, b) => like(b) - like(a) || a.id - b.id)[0];
       }
       if (e) {
@@ -1260,17 +1564,18 @@
         if (u.type === 'lamp') {
           this.e('shot', { a: u.id, x: e.px, y: e.py, c: 'fire', to: e.id });
           if (ready('flare', u.pa === 'b' ? 4 : 8)) {
-            this.flares.push({ x: e.px, y: e.py, r: 3, until: T0 + 4.5 });
+            this.flares.push({ x: e.px, y: e.py, r: 3, until: T0 + 4.5 * this.flareK });
             this.e('flare', { x: e.px, y: e.py });
             foes.forEach((q) => MON[q.type].sly && man(q, e) <= 2.4 && this.dazzle(q));
           }
-          const wide = u.pa === 'a' ? 2 : 1.35;
+          let wide = (u.pa === 'a' ? 2 : 1.35) + (u.wide || 0);
+          for (const q of u.fx) if (q.f.cast && !(u.mute > T0)) wide *= q.f.cast(this, u, q) || 1;
           this.pend(0.5, () => {
             const x = e.px,
               y = e.py;
             this.strike(u, e);
             if (u.sk.blast) this.foesAll().forEach((q) => q !== e && !q.hidden && man(q, { x, y }) <= wide && this.strike(u, q, 0.6));
-            if (u.pa === 'a') this.fires.push({ x, y, until: this.t + 3 });
+            if (u.pa === 'a' || u.ember) this.fires.push({ x, y, until: this.t + (u.ember || 3) });
             this.e('boom', { x, y });
           });
         } else if (u.range > 1) {
@@ -1382,9 +1687,9 @@
           this.e('see', { id: u.id, type: u.type });
         }
         const near = (this.orders.mood === 'careful' && u.type !== 'keeper' ? 4 : 5.5) - (this.bless.whisper ? 0.8 : 0);
-        if (hs.some((h) => hyp(h, u) <= (M.front ? near - 1.5 : near) && this.los(h, u))) return this.wake(u);
+        if (hs.some((h) => hyp(h, u) <= (M.near || (M.front ? near - 1.5 : near)) && this.los(h, u))) return this.wake(u);
         // until then they potter about near home. Husks sleep
-        if (!M.front && !M.big && !u.wp && this.r() < 0.12) {
+        if (!M.front && !M.big && !M.nap && !M.still && !u.wp && this.r() < 0.12) {
           const x = u.home.x + (this.r() - 0.5) * 3,
             y = u.home.y + (this.r() - 0.5) * 3;
           if (this.free(x, y, 0.35) && this.line(u.px, u.py, x, y, 0)) u.wp = [x, y];
@@ -1392,6 +1697,16 @@
         return;
       }
       if (!hs.length) return;
+      if (u.tame > T0) {
+        // Humphrey's hat: for a moment this one is on our side
+        const e = this.foesAll().filter((q) => q !== u && q.awake && !q.hidden && !(q.tame > T0)).sort((a, b) => hyp(a, u) - hyp(b, u))[0];
+        u.next = T0 + 0.4;
+        if (e && this.reach(u, e)) (this.aim(u, e), this.e('swing', { a: u.id, x: e.px, y: e.py }), this.hurt(e, u.atk * 2.5, null, 'Hat'), (u.next = T0 + u.cd));
+        else if (e) this.walkTo(u, e.px, e.py, false);
+        return;
+      }
+      if (u.back && u.back.t > T0) return;
+      if (u.fx && !u.wind && !u.under && this.some('act', u, hs)) return;
       if (u.wind) {
         // the end of a wind-up: everyone in front gets hit
         u.next = T0 + u.cd;
@@ -1486,11 +1801,11 @@
           }
         }
       }
-      const rank = (h) => man(u, h) + (h.m.hide ? 4 : 0) + (h === u.old ? -0.8 : 0);
+      const rank = (h) => man(u, h) + (h.m.hide ? 4 : 0) + (h.hideT > T0 ? 12 : 0) - (h.bait ? 6 : 0) + (h === u.old ? -0.8 : 0);
       const taunter = hs.find((h) => h.sk.taunt && man(u, h) <= 3.2);
       let tgt;
       if (u.type === 'moth' && this.bearer && !this.bearer.out) tgt = this.bearer;
-      else if (M.sly) tgt = hs.slice().sort((a, b) => a.max + (a.m.hide ? 60 : 0) - b.max - (b.m.hide ? 60 : 0) || a.id - b.id)[0];
+      else if (M.sly) tgt = hs.slice().sort((a, b) => a.max * (a.m.hide || a.hideT > T0 ? 1.8 : 1) - b.max * (b.m.hide || b.hideT > T0 ? 1.8 : 1) || a.id - b.id)[0];
       else tgt = hs.slice().sort((a, b) => rank(a) - rank(b) || a.id - b.id)[0];
       if (taunter && !M.big && !M.sly && u.type !== 'moth') tgt = taunter;
       u.old = tgt;
@@ -1499,27 +1814,29 @@
       if (e) {
         this.aim(u, e);
         u.wp = null;
-        u.next = T0 + u.cd;
-        if (M.front || (u.type === 'keeper' && ++u.n % 2 === 0)) {
+        u.next = T0 + u.cd * (u.fx ? this.prod('pace', u) : 1) * (u.hype > T0 || this.hypeAll > T0 ? 0.8 : 1);
+        if (M.front || ((u.type === 'keeper' || u.type === 'echo' || u.type === 'night') && ++u.n % 2 === 0)) {
           u.wind = 1;
           u.aimAt = e;
           u.look = T0 + 1.2;
           u.next = T0 + (M.front ? 1.2 : 0.9);
           this.e('wind', { id: u.id, x: u.px, y: u.py, d: u.next - T0 });
         } else if (u.range > 1) {
-          this.e('shot', { a: u.id, x: e.px, y: e.py, c: 'spit', to: e.id });
+          this.e('shot', { a: u.id, x: e.px, y: e.py, c: u.copy ? 'arrow' : 'spit', to: e.id });
           this.pend(0.5, () => !e.out && !u.gone && this.strike(u, e));
         } else {
           this.e('swing', { a: u.id, x: e.px, y: e.py });
           this.pend(0.2, () => {
             if (e.out || u.gone || u.stun > this.t || u.ice > this.t) return;
             this.strike(u, e, 1 + (u.fury || 0) * 0.08);
+            if (e.out || u.gone) return;
             if (u.type === 'moth' && e === this.bearer) this.st.moths++;
           });
         }
         return;
       }
       u.next = T0 + 0.25;
+      if (M.still) return;
       if (!this.walkTo(u, tgt.px, tgt.py, false)) u.next = T0 + 0.6;
     }
 
@@ -1549,6 +1866,12 @@
         if (this.mode !== 'fight') {
           this.mode = 'fight';
           this.fightT = T0;
+          this.fightN++;
+          for (const h of this.heroes()) {
+            for (const q of h.fx) q.next = q.f.ev ? T0 + min(2, q.f.ev * 0.3) : 0;
+            this.on('fight', h);
+          }
+          this.pfx.forEach((q) => q.f.pfight && q.f.pfight(this, this.u[0], q));
           this.restT = 0;
           this.e('fight', {});
           const s = this.heroes().find((h) => h.type === 'warden') || this.heroes()[0];
@@ -1559,17 +1882,65 @@
         this.fresh = true;
         this.tend = 1;
         this.cache.clear();
+        this.each('calm');
         this.e('calm', {});
       }
       this.st.time[this.mode === 'fight' ? 'fight' : this.restT ? 'rest' : 'walk'] += DT;
-      for (const u of this.u) {
+      const second = floor(T0) !== floor(T0 - DT);
+      for (const q of this.rules)
+        if (q.f.ev && T0 >= q.n) {
+          q.n = T0 + q.f.ev;
+          q.f.go(this, q);
+        }
+      if (second) {
+        if (this.rules.some((q) => q.k === 'cold')) this.cold = this.fires.length || this.foesAll().some((e) => e.burn > T0) ? 0 : max(this.cold, 0.16);
+        if (this.eaten && this.eaten.length) this.giveBack();
+        if (this.posts.length) this.heroes().forEach((h) => this.posts.some((p) => hypot(p.x - h.px, p.y - h.py) < 3.2) && this.fix(h, 0.012, 1));
+        if (this.fires.length && this.rules.some((q) => q.k === 'fire') && this.fires.length < 12) {
+          const f = this.fires[floor(this.r() * this.fires.length)];
+          this.fires.push({ x: f.x + (this.r() - 0.5) * 2.4, y: f.y + (this.r() - 0.5) * 2.4, until: T0 + 4 });
+        }
+      }
+      for (const u of this.u.slice()) {
+        if (u.gone) continue;
+        if (second) {
+          if (!u.team && !u.out) {
+            this.on('sec', u, this.mode === 'fight');
+            if (u.cutT > T0) this.hurt(u, u.max * 0.006 * u.cuts, null, 'Papercut');
+          } else if (u.fx && u.awake && !(this.freeze > T0)) this.on('sec', u);
+          if (u.gone) continue;
+        }
+        if (u.grab) {
+          const g = u.grab;
+          g.left -= DT * (1 + 0.7 * this.u.filter((p) => !p.team && !p.out && p !== u && !p.grab && hyp(p, u) < 2.4).length);
+          if (g.left <= 0 || g.by.gone || g.by.stun > T0 || u.out) {
+            u.grab = null;
+            if (g.how === 'lift') this.tell(u, 'Pop!');
+          } else {
+            if (second && g.how === 'chair') this.fix(u, 0.03);
+            else if (second && g.how !== 'lift') this.hurt(u, u.max * 0.018, g.by);
+            if (g.by.type !== 'hedge' && g.by.type !== 'welcome' && g.by.type !== 'echo') g.by.next = max(g.by.next, T0 + 0.3);
+          }
+        }
+        if (u.late && T0 >= u.late) {
+          u.late = 0;
+          if (!u.out && u.hp < u.max * 0.12) this.hurt(u, u.max, null, 'Tiredness');
+          if (u.gone || u.out) continue;
+        }
+        if (this.mode === 'fight' && u.fx && !u.out && u.awake !== false && !(u.stun > T0) && !u.grab && !u.veil && !(u.mute > T0) && !(u.team && this.freeze > T0))
+          for (const q of u.fx)
+            if (q.f.ev && !(q.next > T0)) {
+              q.next = T0 + q.f.ev;
+              if (q.f.go(this, u, q) === false) q.next = T0 + 0.5;
+              else if (!u.team && q.sk) ((u.cool[q.k] = q.next), (u.full = { ...u.full, [q.k]: q.f.ev }));
+            }
         if (u.gone) continue;
         if (!u.team && u.m.regen && !u.out && u.hp < u.max) u.hp = min(u.max, u.hp + u.m.regen * DT);
-        if (u.team && !u.fly && !u.under && this.fires.some((f) => hyp(f, u) < 0.9)) this.burnIt(u, 1);
+        if ((u.team || this.rules.some((q) => q.k === 'fire')) && !u.out && !u.fly && !u.under && this.fires.some((f) => hyp(f, u) < 0.9)) this.burnIt(u, 1);
         if (u.burn > T0) {
           if (T0 >= u.bt) {
             u.bt = T0 + 0.5;
-            this.hurt(u, 3 + this.f * 0.7, null, 'Fire');
+            this.hurt(u, this.f <= 10 ? 3 + this.f * 0.7 : u.team ? this.fireDmg() : u.max * 0.012, null, 'Fire');
             if (u.gone) continue;
           }
         } else u.bt = 0;
@@ -1577,7 +1948,7 @@
           u.wp = [u.back.x, u.back.y];
           u.back = null;
         }
-        if (!(u.stun > T0) && !(u.ice > T0) && !(u.next > T0) && !u.jump) {
+        if (!(u.stun > T0) && !(u.ice > T0) && !(u.next > T0) && !u.jump && !(u.team && this.freeze > T0)) {
           if (u.team) this.tickMon(u);
           else if (this.mode === 'fight') this.fight(u);
           else this.walk(u);
@@ -1605,8 +1976,20 @@
         }
       } else if (T0 > TIME_UP) this.end(this.bank ? 'won' : 'lost', 'time');
     }
+    fireDmg() {
+      const j = this.u.find((h) => h.type === 'lamp');
+      return j ? j.atk * 0.24 : 10;
+    }
     end(how, why) {
       if (this.done) return;
+      // pockets full of extra things
+      if (how === 'won' && !this.fell)
+        for (; this.bonus > 0; this.bonus--) {
+          if (this.bonus < 1 && this.r() > this.bonus) break;
+          const L = lootRoll(this.r, this.f, 1, 0, 0);
+          if (L.item) this.found.push(L.item);
+          this.extra = (this.extra || 0) + 1;
+        }
       this.done = how;
       this.why = why || how;
       this.e('end', { how, why: this.why });
@@ -1625,6 +2008,7 @@
   }
   // how much tougher monsters get, per floor: [health, damage]
   LS.SCALE = [null, [2, 2.5], [2.6, 3.5], [3.5, 4.8], [4.4, 6], [5.3, 6.9], [5.8, 7.2], [6.4, 7.6], [6.8, 7.3], [8, 8.2], [7.4, 5.2]];
+  for (let f = 11; f <= 100; f++) LS.SCALE[f] = (LS.SCALES && LS.SCALES[f - 11]) || [2 + f * 0.6, 2 + f * 0.6];
   LS.GROW = 0.05; // health and attack gained per level
   LS.RAGE = 5.2; // how much of a big move one normal hit charges
   Object.assign(LS, { Run, DT, man, hyp, lootRoll, TIME_UP, SPOT });
