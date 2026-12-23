@@ -915,7 +915,7 @@ function shotStep(real) {
     doneBig[o.type] = 1;
     shot = { ...o, u, t: 0, a: quick ? 0.55 : 0.95, b: quick ? 0.85 : 1.25 };
     shot.yaw = clearView(u);
-    cutIn(o, shot.a + shot.b * 0.75);
+    cutIn(o, shot.a + 0.2);
     sfx(o.foe ? 'boss' : 'bigin');
   }
   if (!shot) return;
