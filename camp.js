@@ -305,7 +305,8 @@
     } else {
       G.fails = G.fails || {};
       G.fails[f] = (G.fails[f] || 0) + 1;
-      if (G.fails[f] <= 3 && !G.cleared.includes(f)) out.xp = 15;
+      // a lost climb always teaches a little, so nobody can get stuck under a floor for good
+      if (!G.cleared.includes(f)) out.xp = 12 + f * 3;
       out.lostGold = run.gold;
       if (G.bless.includes('keepers')) {
         const b = run.found.filter((q) => q.gear).sort((a, c) => GEAR[c.gear][5] - GEAR[a.gear][5])[0];

@@ -1,6 +1,4 @@
-/* Lanternspire: all sound is made here as it plays. The sound engine and instruments come from Lanternguard;
-   the six songs are new and written for this game: an opening with a band, a warm camp tune, a climbing piece that
-   grows with the danger, a boss song, a short fanfare for a cleared floor, and a gentle one for a worn-out party. */
+/* Lanternspire: all sound is made here as it plays, note by note. Every song was written for this game. */
 (function () {
   let ac,
     out,
@@ -23,8 +21,19 @@
     } catch {
       return;
     }
+    // gentle glue first, then louder, then a limit nothing gets past
     out = ac.createDynamicsCompressor();
-    out.connect(ac.destination);
+    out.threshold.value = -14;
+    out.ratio.value = 4;
+    const up = ac.createGain(),
+      lim = ac.createDynamicsCompressor();
+    up.gain.value = 1.5;
+    lim.threshold.value = -5;
+    lim.ratio.value = 20;
+    lim.knee.value = 4;
+    lim.attack.value = 0.002;
+    lim.release.value = 0.12;
+    out.connect(up).connect(lim).connect(ac.destination);
     bus = ac.createGain();
     bus.gain.value = 0.8;
     bus.connect(out);
@@ -82,30 +91,18 @@
     s.start(t, Math.random());
     s.stop(t + d + 0.02);
   }
-  // The score: six new songs, written for Lanternspire. Nothing here comes from Lanternguard's music.
-  // Each bar: ch = broken chords (low to high, 5 notes), mel = [beat, note, length in beats]. 8 bars make a section.
-  const C = {
-    Dm: [38, 50, 57, 62, 65],
-    Bb: [34, 46, 53, 58, 62],
-    F: [41, 53, 57, 60, 65],
-    C: [36, 48, 55, 60, 64],
-    Gm: [43, 55, 58, 62, 67],
-    A: [45, 57, 61, 64, 69],
-    Asus: [45, 57, 62, 64, 69],
-    Am: [45, 57, 60, 64, 69],
-    G: [43, 55, 59, 62, 67],
-    D: [38, 50, 57, 62, 66],
-    DF: [42, 50, 57, 62, 66],
-    Em: [40, 52, 59, 64, 67],
-    Bm: [47, 54, 59, 62, 66],
-    Cmaj7: [36, 48, 55, 59, 64],
-    B: [47, 54, 59, 63, 66],
-    B7: [47, 51, 57, 59, 63],
-    FA: [45, 53, 57, 60, 65],
-    E: [40, 52, 56, 59, 64],
-    Esus: [40, 52, 57, 59, 64],
+  // The score. Each bar: ch = chords, mel = [beat, note, length in beats]. 8 bars make a section.
+  // a chord is five notes, low to high: the bass, the root, and three notes near the middle that move as little as possible
+  const chord = (q) => {
+    const m = /^([A-G])(#|b)?(m)?(7)?(?:\/([A-G])(#|b)?)?$/.exec(q),
+      pc = (a, b) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[a] + (b === '#' ? 1 : b === 'b' ? -1 : 0),
+      r = pc(m[1], m[2]),
+      set = [r, r + (m[3] ? 3 : 4), m[4] ? r + 10 : r + 7],
+      b = m[5] ? pc(m[5], m[6]) : r,
+      at = (p, lo) => lo + ((((p - lo) % 12) + 12) % 12);
+    return [at(b, 33), at(r, 45), ...set.map((p) => at(p, 56)).sort((x, y) => x - y)];
   };
-  const ch = (...k) => k.map((q) => (Array.isArray(q) ? q.map((x) => C[x]) : [C[q]]));
+  const ch = (...k) => k[0].split(' ').map((q) => q.split('-').map(chord));
   const M = (s) =>
     s.split('|').map((bar) =>
       bar
@@ -128,108 +125,94 @@
       base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
     return 12 * (+m[3] + 1) + base + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
   };
-  // "Lanternspire", the opening: one quiet piano line in the dark, then the band when the lantern lights
+  // "Up We Go", the opening: a march that breaks into a run
   const OPEN = {
-    bpm: 120,
-    form: ['i', 'a', 'b', 'c', 'b'],
+    bpm: 150,
+    form: ['i', 'a', 'a', 'b', 'c', 'i', 'a', 'b', 'c', 'c'],
     i: {
-      ch: ch('Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A'),
-      mel: M('D5:1.5 E5:0.5 F5:1 A5:1 | G5:1.5 F5:0.5 D5:2 | C5:1 F5:1 A5:1.5 G5:0.5 | E5:3 C5:1 | D5:1 F5:1 A5:1 D6:1 | C6:1.5 Bb5:0.5 A5:1 F5:1 | G5:1 Bb5:1 A5:1 G5:1 | A5:4'),
+      ch: ch('Bm Bm G A Bm Bm G F#'),
+      mel: M('F#5:1.5 E5:0.5 F#5:0.5 B5:1.5 | r:4 | G5:1.5 F#5:0.5 G5:0.5 D6:1.5 | C#6:2 A5:2 | F#5:1.5 E5:0.5 F#5:0.5 B5:1.5 | r:3 A5:0.5 B5:0.5 | D6:1 C#6:0.5 B5:0.5 G5:1 B5:1 | A#5:2 F#5:1 C#6:1'),
     },
     a: {
-      ch: ch('Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A'),
-      mel: M('D5:1.5 E5:0.5 F5:1 A5:1 | G5:1.5 F5:0.5 D5:2 | C5:1 F5:1 A5:1.5 G5:0.5 | E5:3 C5:1 | D5:1 F5:1 A5:1 D6:1 | C6:1.5 Bb5:0.5 A5:1 F5:1 | G5:1 Bb5:1 A5:1 G5:1 | A5:2 E5:1 C#5:1'),
+      ch: ch('Bm G D A Bm G Em F#'),
+      mel: M('B4:0.5 B4:0.5 D5:0.5 F#5:1 E5:0.5 D5:1 | D5:0.5 B4:1 D5:0.5 G5:1 F#5:1 | F#5:1 D5:0.5 A4:1 D5:0.5 F#5:1 | E5:2 C#5:1 A4:1 | B4:0.5 B4:0.5 D5:0.5 F#5:1 A5:0.5 B5:1 | B5:0.5 A5:0.5 G5:1 D5:1 G5:1 | G5:0.5 F#5:0.5 E5:1 B4:1 G5:1 | F#5:2 A#5:1 C#6:1'),
     },
     b: {
-      ch: ch('Bb', 'C', 'Am', 'Dm', 'Gm', 'C', 'F', ['Asus', 'A']),
-      mel: M('F5:0.5 G5:0.5 A5:1 Bb5:1.5 A5:0.5 | G5:1 E5:1 C6:2 | A5:1.5 G5:0.5 E5:1 C5:1 | D5:3 F5:0.5 G5:0.5 | Bb5:1.5 A5:0.5 G5:1 D6:1 | C6:1 Bb5:0.5 A5:0.5 G5:2 | A5:1.5 Bb5:0.5 C6:1 F6:1 | E6:2 C#6:1 A5:1'),
+      ch: ch('G A D/F# G Em F#m G A'),
+      mel: M('B4:1 D5:1 G5:1.5 F#5:0.5 | E5:1 C#5:1 A5:2 | F#5:1 A5:1 D6:1.5 C#6:0.5 | B5:3 A5:0.5 G5:0.5 | G5:1 B5:1 E6:1 D6:1 | C#6:1.5 A5:0.5 F#5:1 A5:1 | B5:0.5 C#6:0.5 D6:1 B5:1 D6:1 | E6:2 C#6:0.5 A5:0.5 C#6:0.5 E6:0.5'),
     },
     c: {
-      ch: ch('Bb', 'FA', 'Gm', 'Dm', 'Bb', 'C', 'Dm', 'A'),
-      mel: M('D6:2 C6:1 Bb5:1 | A5:4 | Bb5:2 A5:1 G5:1 | F5:4 | D5:1 F5:1 Bb5:1 D6:1 | E6:2 C6:2 | D6:1.5 C6:0.5 A5:1 F5:1 | E5:4'),
+      ch: ch('G A F#m Bm G A D D-A'),
+      mel: M('D5:1 E5:0.5 F#5:1 D5:0.5 B5:1 | A5:1.5 G5:0.5 F#5:0.5 E5:0.5 C#5:1 | F#5:1 A5:0.5 F#5:1 E5:0.5 C#5:1 | D5:3 B4:0.5 C#5:0.5 | D5:1 E5:0.5 F#5:1 G5:0.5 B5:1 | C#6:1.5 B5:0.5 A5:1 E5:1 | F#5:1 A5:1 D6:2 | r:1 C#6:0.5 D6:0.5 E6:1 C#6:1'),
     },
   };
-  // "Hearthside", camp: warm and easy, with a little bounce so it never drags
+  // "Soup for Six", camp: plucky and a bit silly. Nobody falls asleep to this
   const CAMP = {
-    bpm: 92,
-    form: ['a', 'b', 'c', 'd'],
+    bpm: 116,
+    swing: 0.24,
+    form: ['a', 'a', 'b', 'a', 'c', 'b'],
     a: {
-      ch: ch('G', 'DF', 'Em', 'C', 'G', 'Bm', 'C', 'D'),
-      mel: M('B4:1 D5:1 G5:1.5 F#5:0.5 | E5:1 D5:2 A4:1 | B4:1 E5:1 G5:1 A5:1 | G5:3 E5:1 | D5:1.5 B4:0.5 D5:1 G5:1 | F#5:1.5 E5:0.5 D5:1 B4:1 | C5:1 E5:1 A5:1.5 G5:0.5 | F#5:2 A5:1 D5:1'),
+      ch: ch('F Dm Bb C F Dm Gm-C F'),
+      mel: M('C5:0.5 F5:0.5 A5:0.5 F5:0.5 G5:1 A5:1 | F5:1 D5:0.5 F5:0.5 A5:2 | Bb5:0.5 A5:0.5 G5:0.5 F5:0.5 D5:1 F5:1 | G5:2 E5:1 C5:1 | C5:0.5 F5:0.5 A5:0.5 F5:0.5 G5:1 A5:1 | D6:1 C6:0.5 A5:0.5 F5:2 | G5:0.5 A5:0.5 Bb5:0.5 G5:0.5 E5:1 G5:1 | F5:3 r:1'),
     },
     b: {
-      ch: ch('G', 'DF', 'Em', 'C', 'G', 'Bm', 'C', ['D', 'D']),
-      mel: M('B5:1 A5:0.5 G5:0.5 D5:2 | E5:1 F#5:1 A5:2 | G5:1.5 F#5:0.5 E5:1 B4:1 | C5:1 E5:1 G5:2 | B5:1.5 A5:0.5 G5:1 B5:1 | A5:2 F#5:1 D5:1 | E5:1 G5:1 C6:1 B5:1 | A5:3 r:1'),
+      ch: ch('Bb C Am Dm Gm C F F-C'),
+      mel: M('D6:1 Bb5:0.5 D6:0.5 F6:1 D6:1 | E6:1 C6:0.5 G5:0.5 C6:2 | C6:1 A5:0.5 C6:0.5 E6:1 C6:1 | D6:1 A5:1 F5:2 | Bb5:0.5 A5:0.5 G5:1 Bb5:1 D6:1 | C6:0.5 Bb5:0.5 G5:1 E5:1 G5:1 | A5:1 F5:0.5 A5:0.5 C6:1 A5:1 | F5:2 C5:1 E5:1'),
     },
     c: {
-      ch: ch('C', 'D', 'Bm', 'Em', 'Am', 'D', 'G', 'G'),
-      mel: M('E5:2 G5:2 | F#5:2 A5:2 | B5:3 A5:1 | G5:4 | A5:1 G5:1 E5:1 C5:1 | D5:1 E5:1 F#5:1 A5:1 | G5:4 | r:2 D5:1 B4:1'),
-    },
-    d: {
-      ch: ch('G', 'DF', 'Em', 'C', 'G', 'Bm', 'C', 'D'),
-      mel: M('B4:1 D5:1 G5:1.5 F#5:0.5 | E5:1 D5:2 A4:1 | B4:1 E5:1 G5:1 A5:1 | B5:3 G5:1 | D5:1.5 B4:0.5 D5:1 G5:1 | F#5:1.5 E5:0.5 D5:1 B4:1 | C5:1 E5:1 A5:1.5 B5:0.5 | G5:4'),
+      ch: ch('Dm Am Bb F Gm Dm G7 C7'),
+      mel: M('A5:1 r:0.5 A5:0.5 F5:1 D5:1 | E5:1 r:0.5 E5:0.5 C5:2 | D5:0.5 F5:0.5 Bb5:1 A5:1 G5:1 | A5:3 r:1 | Bb5:1 r:0.5 Bb5:0.5 G5:1 D5:1 | F5:1 r:0.5 F5:0.5 A5:2 | B5:0.5 A5:0.5 G5:0.5 F5:0.5 D5:1 G5:1 | E5:1 G5:1 Bb5:1 C6:1'),
     },
   };
-  // "Up the Dark Stair", the climb: curious and careful. It builds as the oil runs low and in fights
+  // "A Door With a Sky Behind It", the climb: a brisk walk. Drums, brass and guitar join in when there's trouble
   const CLIMB = {
-    bpm: 100,
-    form: ['a', 'b', 'c', 'a', 'd'],
-    a: {
-      ch: ch('Em', 'C', 'Am', 'B', 'Em', 'G', 'Am', 'B'),
-      mel: M('B4:1.5 G4:0.5 E5:2 | D5:1 C5:0.5 B4:0.5 G4:2 | A4:1 C5:1 E5:1 D5:1 | D#5:3 B4:1 | E5:1 G5:1 F#5:1 E5:1 | D5:2 B4:2 | C5:1 E5:1 A5:1 G5:1 | F#5:4'),
-    },
-    b: {
-      ch: ch('C', 'G', 'Am', 'Em', 'C', 'G', 'Am', 'B7'),
-      mel: M('G5:2 E5:1 G5:1 | D5:2 B4:2 | C5:1 E5:1 A5:2 | G5:3 r:1 | E5:1 G5:1 C6:1.5 B5:0.5 | A5:1 G5:1 D5:2 | E5:1 F#5:1 G5:1 A5:1 | B5:4'),
-    },
-    c: {
-      ch: ch('Cmaj7', 'Bm', 'Am', 'B', 'Cmaj7', 'Bm', 'Am', 'B7'),
-      mel: M('r:2 E4:1 G4:1 | F#4:3 D4:1 | A4:2 C5:1 B4:1 | D#5:4 | r:2 G4:1 B4:1 | A4:3 F#4:1 | C5:1.5 B4:0.5 A4:1 F#4:1 | B4:4'),
-    },
-    d: {
-      ch: ch('Em', 'C', 'Am', 'B', 'Em', 'C', 'Am', 'B7'),
-      mel: M('E5:0.5 F#5:0.5 G5:1 B5:2 | A5:1 G5:0.5 F#5:0.5 E5:2 | A5:1 C6:1 B5:1 A5:1 | B5:2 F#5:2 | G5:1 B5:1 E6:1.5 D6:0.5 | C6:2 G5:2 | A5:1 C6:1 B5:1 A5:1 | B5:4'),
-    },
-  };
-  // "The Wickwarden", the boss: the full band, fast and loud
-  const BOSS = {
-    bpm: 144,
-    form: ['a', 'b', 'a', 'c'],
-    a: {
-      ch: ch('Dm', 'Dm', 'Bb', 'C', 'Dm', 'F', 'Gm', 'A'),
-      mel: M('D5:0.5 D5:0.5 F5:1 A5:1 G5:1 | F5:1 E5:0.5 D5:0.5 A4:2 | Bb4:1 D5:1 F5:1 Bb5:1 | A5:2 G5:1 E5:1 | D5:0.5 F5:0.5 A5:1 D6:1.5 C6:0.5 | A5:1 F5:1 C6:2 | Bb5:1 A5:1 G5:1 F5:1 | E5:2 C#5:1 A4:1'),
-    },
-    b: {
-      ch: ch('Bb', 'C', 'Dm', 'Dm', 'Bb', 'C', ['A', 'A'], 'A'),
-      mel: M('F5:1 G5:1 A5:2 | G5:1 A5:1 C6:2 | D6:3 C6:1 | A5:4 | F5:1 G5:1 Bb5:2 | C6:1 D6:1 E6:2 | C#6:2 E6:2 | A6:4'),
-    },
-    c: {
-      ch: ch('Gm', 'Gm', 'Dm', 'Dm', 'Bb', 'C', 'A', 'A'),
-      mel: M('G5:2 Bb5:2 | D6:2 C6:1 Bb5:1 | A5:2 F5:2 | D5:4 | Bb5:1 A5:1 G5:1 F5:1 | E5:1 G5:1 C6:2 | C#6:2 A5:2 | E5:2 A5:2'),
-    },
-  };
-  // "One Floor Higher", floor cleared: short, bright, once
-  const CLEAR = {
     bpm: 132,
+    form: ['a', 'b', 'a', 'c', 'b'],
+    a: {
+      ch: ch('Am G F G Am C Dm E'),
+      mel: M('A4:0.5 C5:0.5 E5:1 E5:0.5 D5:0.5 C5:1 | D5:0.5 B4:0.5 G4:1 D5:1 B4:1 | C5:0.5 D5:0.5 F5:1 A5:1 G5:0.5 F5:0.5 | G5:2 D5:1 E5:1 | E5:0.5 F5:0.5 E5:0.5 C5:0.5 A5:1.5 G5:0.5 | G5:1 E5:1 C5:1 E5:1 | F5:0.5 E5:0.5 D5:1 A5:1 F5:1 | E5:2 G#5:1 B5:1'),
+    },
+    b: {
+      ch: ch('F G Em Am F G A A'),
+      mel: M('C6:1.5 B5:0.5 A5:1 F5:1 | B5:1.5 A5:0.5 G5:1 D5:1 | G5:1 B5:0.5 G5:0.5 E5:1 B4:1 | C5:1 E5:1 A5:2 | A5:0.5 B5:0.5 C6:1 F5:1 A5:1 | G5:0.5 A5:0.5 B5:1 D6:1 B5:1 | C#6:2 E6:1 C#6:1 | A5:3 r:1'),
+    },
+    c: {
+      ch: ch('Dm Am Dm Am F C Bb E'),
+      mel: M('r:1 D5:0.5 F5:0.5 A5:2 | E5:3 C5:1 | r:1 D5:0.5 F5:0.5 D6:2 | C6:2 A5:2 | A5:1 G5:0.5 F5:0.5 C6:2 | G5:2 E5:2 | D5:1 F5:1 Bb5:1 A5:1 | G#5:3 r:1'),
+    },
+  };
+  // "Both Hands on the Door", the Snuffer: fast, loud, and a little sorry about it
+  const BOSS = {
+    bpm: 164,
+    form: ['i', 'a', 'a', 'b', 'c', 'a', 'b'],
+    i: { ch: ch('Em Em C D Em Em C B'), mel: M('E5:0.5 r:0.5 E5:0.5 r:0.5 G5:0.5 F#5:0.5 E5:1 | r:4 | E5:0.5 r:0.5 E5:0.5 r:0.5 G5:0.5 A5:0.5 G5:1 | F#5:2 D5:2 | E5:0.5 r:0.5 E5:0.5 r:0.5 G5:0.5 F#5:0.5 E5:1 | r:4 | C6:1 B5:1 A5:1 G5:1 | F#5:2 D#5:1 B4:1') },
+    a: {
+      ch: ch('Em Em C D Em G Am B'),
+      mel: M('E5:1.5 B4:0.5 E5:0.5 F#5:0.5 G5:1 | F#5:1.5 E5:0.5 D5:1 B4:1 | C5:0.5 E5:0.5 G5:1 C6:1 B5:1 | A5:1 F#5:1 D5:2 | E5:0.5 G5:0.5 B5:1 E6:1.5 D6:0.5 | D6:1 B5:1 G5:2 | C6:0.5 B5:0.5 A5:1 E5:1 A5:1 | B5:2 D#5:1 F#5:1'),
+    },
+    b: {
+      ch: ch('C D Bm Em C D E B'),
+      mel: M('G5:1 C6:1 E6:2 | F#6:1.5 E6:0.5 D6:2 | D6:1 B5:0.5 D6:0.5 F#6:1 D6:1 | E6:3 B5:1 | C6:1 B5:0.5 A5:0.5 G5:1 C6:1 | D6:1 C6:0.5 B5:0.5 A5:1 D6:1 | E6:1 B5:1 G#5:1 B5:1 | D#6:3 r:1'),
+    },
+    c: {
+      ch: ch('Am Em F C Am Em F# B'),
+      mel: M('A5:2 C6:2 | B5:3 G5:1 | A5:1 G5:1 F5:1 C5:1 | E5:4 | A5:2 C6:1 D6:1 | E6:3 B5:1 | A#5:1 C#6:1 E6:1 C#6:1 | D#6:2 F#6:2'),
+    },
+  };
+  // "That Counts", a floor cleared: plays once
+  const CLEAR = {
+    bpm: 144,
     once: 1,
     form: ['a'],
-    a: {
-      ch: ch('F', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'F'),
-      mel: M('C5:0.5 F5:0.5 A5:1 C6:2 | Bb5:1 A5:0.5 G5:0.5 F5:2 | G5:1 A5:1 Bb5:1 G5:1 | A5:1 C6:1 F6:2 | D6:1.5 C6:0.5 A5:1 F5:1 | Bb5:1.5 A5:0.5 G5:1 F5:1 | E5:1 G5:1 C6:1 E6:1 | F6:4'),
-    },
+    a: { ch: ch('D G A D G Bm A D'), mel: M('A4:0.5 D5:0.5 F#5:0.5 A5:1 F#5:0.5 A5:1 | B5:1 G5:0.5 B5:0.5 D6:2 | C#6:0.5 B5:0.5 A5:1 E5:1 A5:1 | F#5:3 A5:0.5 A5:0.5 | B5:0.5 A5:0.5 G5:1 D5:1 G5:1 | F#5:0.5 E5:0.5 D5:1 B5:1 D6:1 | C#6:0.5 D6:0.5 E6:1 C#6:1 A5:1 | D6:4') },
   };
-  // "Back at Camp", worn out: gentle, and turning hopeful by the end
+  // "Sit Down a Minute", worn out: more of a grumble than a sad song
   const WORN = {
-    bpm: 76,
+    bpm: 108,
+    swing: 0.24,
     form: ['a', 'b'],
-    a: {
-      ch: ch('Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'Esus'),
-      mel: M('E5:2 D5:1 C5:1 | C5:2 A4:2 | G4:1 C5:1 E5:1.5 D5:0.5 | D5:4 | E5:1 A5:1 G5:1 E5:1 | F5:2 E5:1 C5:1 | D5:1 F5:1 A5:1 G5:1 | E5:4'),
-    },
-    b: {
-      ch: ch('F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'),
-      mel: M('A5:2 G5:1 F5:1 | G5:2 D5:2 | E5:1 G5:1 B5:1.5 A5:0.5 | A5:4 | A5:1.5 G5:0.5 F5:1 E5:1 | D5:1 E5:1 F5:1 G5:1 | E5:2 G5:2 | C6:4'),
-    },
+    a: { ch: ch('Am Dm Am E Am Dm E Am'), mel: M('C5:1 A4:0.5 C5:0.5 E5:2 | D5:1 F5:0.5 D5:0.5 A4:2 | C5:0.5 B4:0.5 A4:1 E5:1 C5:1 | B4:3 r:1 | C5:1 A4:0.5 C5:0.5 A5:2 | F5:1 D5:0.5 F5:0.5 A5:1 F5:1 | E5:0.5 D5:0.5 B4:1 G#4:1 B4:1 | A4:3 r:1') },
+    b: { ch: ch('F C G Am F C G C'), mel: M('A5:1 F5:0.5 A5:0.5 C6:2 | G5:1 E5:0.5 G5:0.5 C6:2 | B5:0.5 A5:0.5 G5:1 D5:1 G5:1 | A5:3 r:1 | A5:1 F5:0.5 A5:0.5 C6:1 A5:1 | G5:1 E5:1 C5:1 E5:1 | D5:0.5 E5:0.5 F5:0.5 G5:0.5 B5:1 G5:1 | C6:3 r:1') },
   };
 
   // A piano made from scratch: each key is a stack of slightly stretched overtones on two strings a hair out of tune, bright at first, then mellow.
@@ -380,7 +363,7 @@
     if (!mg) hall();
     if (mg.on !== on.music) {
       mg.on = on.music;
-      mg.gain.setTargetAtTime(on.music ? 0.6 : 0, ac.currentTime, 0.15);
+      mg.gain.setTargetAtTime(on.music ? 0.85 * (LOUD[mode] || 1) : 0, ac.currentTime, 0.15);
     }
     if (!mode || !on.music || ac.state !== 'running') {
       next = ac.currentTime + 0.1;
@@ -403,14 +386,14 @@
         cs = P.ch[bar % 8],
         c = cs[e >= 8 && cs[1] ? 1 : 0];
       let six = 60 / S.bpm / 4;
-      if (S.bpm < 100 && bar % 8 === 7 && e > 7) six *= 1 + (e - 7) * 0.014;
+      const late = S.swing && e % 4 >= 2 ? six * S.swing * 1.3 : 0;
       play1(
         e,
         bar,
         c,
         P.mel[bar % 8].filter((m) => m[0] * 4 === e),
         sec,
-        next,
+        next + late,
         six,
         pass,
       );
@@ -478,144 +461,244 @@
     note(hz(n), t, 0.9, v, 'sine', { bus: mg, a: 0.002 });
     note(hz(n) * 2.76, t, 0.25, v * 0.35, 'sine', { bus: mg, a: 0.002 });
   };
+  // a wooden flute: a soft tone with a breath at the front and a slow shake at the end
+  function flute(n, t, d, v) {
+    const g = ac.createGain(),
+      vib = ac.createOscillator(),
+      vg = ac.createGain();
+    vib.frequency.value = 5.4;
+    vg.gain.setValueAtTime(0, t);
+    vg.gain.linearRampToValueAtTime(hz(n) * 0.007, t + Math.max(0.12, d * 0.7));
+    vib.connect(vg);
+    vib.start(t);
+    vib.stop(t + d + 0.2);
+    [[1, 1, 'sine'], [2, 0.22, 'sine'], [3, 0.09, 'triangle']].forEach(([k, a, type]) => {
+      const o = ac.createOscillator(),
+        q = ac.createGain();
+      o.type = type;
+      o.frequency.value = hz(n) * k;
+      vg.connect(o.frequency);
+      q.gain.value = a;
+      o.connect(q).connect(g);
+      o.start(t);
+      o.stop(t + d + 0.2);
+    });
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.03);
+    g.gain.setTargetAtTime(v * 0.8, t + 0.05, 0.1);
+    g.gain.setTargetAtTime(0, t + d * 0.94, 0.035);
+    hiss(t, 0.07, v * 0.25, hz(n) * 2, 2, 'bandpass', { bus: mg });
+    g.connect(mg);
+    g.connect(room);
+  }
+  // a plucked string, a marimba bar, and a tuba
+  const pluck = (n, t, v) => {
+      note(hz(n), t, 0.32, v, 'triangle', { bus: mg, lp: 2600, a: 0.002 });
+      note(hz(n) * 2, t, 0.1, v * 0.3, 'square', { bus: mg, lp: 3000, a: 0.002 });
+    },
+    marimba = (n, t, v) => {
+      note(hz(n), t, 0.42, v, 'sine', { bus: mg, a: 0.002 });
+      note(hz(n) * 3.98, t, 0.07, v * 0.35, 'sine', { bus: mg, a: 0.002 });
+      note(hz(n), t, 0.2, v * 0.25, 'sine', { bus: room, a: 0.002 });
+    },
+    tuba = (n, t, d, v) => {
+      note(hz(n), t, d, v, 'triangle', { bus: mg, lp: 700, a: 0.02 });
+      note(hz(n), t, d, v * 0.35, 'sawtooth', { bus: mg, lp: 380, a: 0.02 });
+    },
+    // a field drum: tight, with a rattle
+    march = (t, v) => {
+      hiss(t, 0.09, v, 3400, 0.5, 'bandpass', { bus: mg });
+      note(240, t, 0.06, v * 0.6, 'triangle', { to: 190, bus: mg, a: 0.002 });
+      hiss(t, 0.06, v * 0.25, 3000, 0.5, 'bandpass', { bus: room });
+    },
+    tom = (n, t, v) => note(n, t, 0.3, v, 'sine', { to: n * 0.55, bus: mg, a: 0.002 });
   // ---------- how each song is played ----------
-  const L4 = (d, six) => d * six * 4;
-  // the opening: piano alone for three bars, then the band comes in as the lantern lights
+  const L4 = (d, six) => d * six * 4,
+    low = (n) => (n > 42 ? n - 12 : n);
+  const FIG = [1, 3, 2, 4, 3, 2, 4, 3];
   function openStep(e, bar, c, mel, sec, t, six, pass) {
     const b = bar % 8,
-      alone = sec === 'i' && b < 3,
-      big = sec === 'b' || sec === 'c',
-      low = c[0] < 36 ? c[0] + 12 : c[0],
-      fill = b === 7 && e > 7;
-    if (alone) {
-      mel.forEach(([, n, d]) => piano(n, t, L4(d, six) + 0.3, 0.22));
-      if (e === 0) piano(c[0] + 12, t, six * 16, 0.08);
-      return;
+      first = bar < 8,
+      big = sec === 'c',
+      lift = sec === 'b',
+      fill = b === 7 && e >= 8,
+      B = low(c[0]);
+    // the first eight bars are a march: field drums and brass, then everybody runs
+    if (first) {
+      if (e % 4 === 0 || e === 6 || e === 14 || e === 15) march(t, e % 8 === 0 ? 0.13 : 0.07);
+      if (e === 0 || e === 8) drum(t, 0.2);
+      if (b >= 4 && e % 2 === 0) hat(t, 0.02 + b * 0.004);
+      if (fill) snare(t, 0.06 + (e - 8) * 0.016);
+      if (e % 4 === 0) bass(B, t, six * 3, 0.1);
+      if (b >= 4 && e % 2 === 0) guitar(B, t, six * 1.2, 0.13);
+    } else {
+      const four = big || sec === 'i';
+      if (e === 0 || e === 8 || e === 10 || (four && e === 4) || (four && e === 12) || (!four && e === 6)) kick(t, 0.3);
+      if (e === 4 || e === 12) snare(t, 0.2);
+      if (fill && (e % 2 === 0 || e > 12)) snare(t, 0.09 + (e - 8) * 0.01);
+      if (fill && e >= 12) tom(190 - (e - 12) * 24, t, 0.16);
+      if (e % 2 === 0) hat(t, e % 4 === 2 ? 0.055 : 0.03, e === 14 ? 0.09 : 0.035);
+      if (e === 0 && (b === 0 || (big && b === 4))) crash(t, 0.1);
+      if (e % 2 === 0) bass(B + (e === 6 || e === 14 ? 12 : e === 12 ? 7 : 0), t, six * 1.7, 0.13);
+      if (big || sec === 'i') e % 2 === 0 && guitar(B, t, six * 1.7, 0.2);
+      else if (lift) e === 0 && guitar(B, t, six * 14, 0.2);
+      else if ([0, 3, 6, 10, 12].includes(e)) guitar(B, t, six * 1.6, 0.22);
     }
-    if (sec === 'i' && b === 3 && e === 0) crash(t, 0.13);
-    // the band: kick, snare, hats, picked bass and driving guitar
-    if (e === 0 || e === 6 || e === 8 || (big && e === 14)) kick(t, 0.3);
-    if (e === 4 || e === 12 || (fill && e % 2 === 0)) snare(t, fill && e !== 12 ? 0.12 : 0.2);
-    if (e % 2 === 0) hat(t, e % 4 === 2 ? 0.06 : 0.035);
-    if (e === 0 && b % 4 === 0) crash(t, big ? 0.1 : 0.07);
-    if (e % 2 === 0) bass(low - (low > 45 ? 12 : 0) + (e === 14 && !big ? 7 : 0), t, six * 1.9, 0.13);
-    if (big) {
-      if (e % 2 === 0) guitar(low, t, six * 1.6, 0.22);
-    } else if (e === 0 || e === 6 || e === 12) guitar(low, t, six * (e === 12 ? 3.6 : 5.4), 0.27);
-    // running piano and a string pad keep it moving
-    if (e % 2 === 0) piano(c[[1, 3, 4, 2, 3, 4, 3, 4][e / 2]] + 12, t, six * 2, big ? 0.12 : 0.09);
-    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n + (big ? 12 : 0), t, six * 16, big ? 0.012 : 0.009, 2000, 0.25));
+    // a running harp of plucked notes under the tune
+    if (!first && (big || lift)) pluck(c[FIG[e % 8]] + 12 + (e >= 8 && big ? 12 : 0), t, 0.026);
+    if (e === 0 && !first) [c[2], c[3], c[4]].forEach((n) => strings(n + (big ? 12 : 0), t, six * 16, big ? 0.013 : 0.009, 2200, 0.12));
     mel.forEach(([, n, d]) => {
-      const L = L4(d, six);
-      strings(n, t, L, big ? 0.032 : 0.026, 4200, 0.03);
-      piano(n, t, L, big ? 0.28 : 0.23);
-      if (big) {
-        piano(n - 12, t, L, 0.15);
-        brass(n - 12, t, L, 0.03);
+      const L = L4(d, six) * 0.94;
+      if (sec === 'i') {
+        brass(n - 12, t, L, 0.06);
+        brass(n, t, L, 0.045);
+      } else if (big) {
+        strings(n, t, L, 0.036, 4600, 0.02);
+        brass(n - 12, t, L, 0.045);
+        piano(n + 12, t, L, 0.13);
+        flute(n + 12, t, L, 0.022);
+      } else if (lift) {
+        strings(n, t, L, 0.03, 4000, 0.04);
+        piano(n, t, L, 0.2);
+      } else {
+        piano(n, t, L, 0.26);
+        if (pass || bar > 15) flute(n + 12, t, L, 0.03);
+        strings(n, t, L, 0.012, 3600, 0.02);
       }
     });
   }
-  // camp: a rolling left hand, a singing right hand and a soft groove. Each section changes the colour a little
   function campStep(e, bar, c, mel, sec, t, six, pass) {
     const b = bar % 8,
-      full = sec === 'b' || sec === 'd',
-      swell = 1 + Math.sin((b / 7) * Math.PI) * 0.15;
-    // the left hand
-    const pat = sec === 'c' ? [0, 2, 3, 4, 3, 2, 1, 2] : [0, 1, 2, 3, 4, 3, 2, 3];
-    if (e % 2 === 0) piano(c[pat[e / 2]] + (e === 0 ? 0 : 0), t, six * (e ? 4 : 12), (e ? 0.085 : 0.16) * swell);
-    if (full && e % 2 === 1 && e % 4 === 3) piano(c[3] + 12, t, six * 1.5, 0.05);
-    // a gentle heartbeat of a drum and a shaker, so it never feels sleepy
-    if (sec !== 'a' || pass > 0) {
-      if (e === 0 || e === 10) drum(t, 0.1);
-      if (e % 4 === 2) hiss(t, 0.05, 0.012, 6500, 0.8, 'highpass', { bus: mg });
-    }
-    if (e === 0 && sec !== 'a') [c[0] + 12, c[2], c[4]].forEach((n) => strings(n, t, six * 16, 0.01 * swell, 1300, 0.6));
+      B = low(c[0]) + 12;
+    if (e === 0 || e === 8) tuba(e && c[0] === c[1] - 12 ? B - 5 : B, t, six * 3, 0.15);
+    if (e === 4 || e === 12) [c[2], c[3], c[4]].forEach((n) => pluck(n, t, 0.045));
+    if (e === 14 && b % 2) pluck(c[4] + 12, t, 0.03);
+    // spoons, a shaker, and one thump
+    if (e % 4 === 2) hiss(t, 0.04, 0.022, 6200, 1, 'highpass', { bus: mg });
+    if ((e === 4 || e === 12 || (b === 3 && e === 14)) && bar > 7) march(t, 0.035);
+    if (e === 0) drum(t, 0.1);
+    if (sec === 'b' && e % 2 === 0) marimba(c[2 + ((e / 2) % 3)] + 12, t, 0.03);
     mel.forEach(([, n, d]) => {
-      const L = L4(d, six);
-      piano(n + (pass % 2 && sec === 'a' ? 12 : 0), t, L + 0.2, 0.24 * swell);
-      if (full) strings(n - 12, t, L, 0.012, 2200, 0.12);
-      if (sec === 'd') piano(n - 12, t, L, 0.09);
+      const L = L4(d, six) * 0.85;
+      if (sec === 'a') {
+        marimba(n, t, 0.13);
+        if (bar % 48 > 7) flute(n + 12, t, L, 0.03);
+        else pluck(n, t, 0.06);
+      } else if (sec === 'b') {
+        flute(n, t, L, 0.085);
+        marimba(n - 12, t, 0.07);
+      } else {
+        tuba(n - 24, t, L, 0.09);
+        marimba(n, t, 0.12);
+      }
     });
-    // a little bell on the last bar of each section
-    if (b === 7 && (e === 8 || e === 12)) bell(c[4] + 12, t, 0.03);
+    if (b === 7 && e === 12) bell(c[4] + 24, t, 0.02);
   }
-  // the climb: a ticking piano figure that never quite rests. Heat (danger, low oil) brings in pulse and strings
-  function climbStep(e, bar, c, mel, sec, t, six, pass) {
+  function climbStep(e, bar, c, mel, sec, t, six) {
     const h = heat,
       b = bar % 8,
-      fig = sec === 'c' ? [0, 2, 1, 2, 3, 2, 1, 2] : [1, 3, 2, 3, 4, 3, 2, 3];
-    if (e % 2 === 0) piano(c[fig[e / 2]] + (pass % 2 ? 12 : 0), t, six * 2.2, e % 8 === 0 ? 0.13 : 0.08);
-    if (e === 0) {
-      piano(c[0], t, six * 14, 0.17);
-      strings(c[0] + 12, t, six * 16, 0.009 + h * 0.012, 700 + h * 900, 0.5);
-    }
-    // a low pulse that gets busier as the danger rises
-    if (e === 0 || e === 8 || (h > 0.35 && (e === 6 || e === 14)) || (h > 0.65 && e % 4 === 2)) drum(t, 0.1 + h * 0.08);
-    if (h > 0.3 && e % 2 === 1) strings(c[1 + (e % 4)] + 12, t, six * 0.8, 0.004 + h * 0.008, 2400, 0.02);
-    if (h > 0.55 && e % 4 === 0) bass(c[0] < 40 ? c[0] + 12 : c[0], t, six * 3, 0.05 + h * 0.05);
+      hot = h > 0.38,
+      B = low(c[0]),
+      calm = sec === 'c' && !hot;
+    // walking feet
+    if (e === 0 || e === 8) hot ? kick(t, 0.28) : drum(t, 0.13);
+    if (hot && (e === 6 || e === 10)) kick(t, 0.2);
+    if (!calm && (e === 4 || e === 12)) hot ? snare(t, 0.17) : march(t, 0.055);
+    if (!calm && !hot && (e === 7 || e === 14 || e === 15)) march(t, 0.025);
+    if (e % 2 === 0) hat(t, hot ? (e % 4 === 2 ? 0.045 : 0.026) : 0.013);
+    if (hot && b === 7 && e >= 12) snare(t, 0.12);
+    if (hot && e === 0 && b % 4 === 0) crash(t, 0.06);
+    // a plucked figure that never stops moving
+    pluck(c[FIG[e % 8]] + (calm ? 12 : 0), t, e % 4 === 0 ? 0.05 : 0.027);
+    if (hot) {
+      if (e % 2 === 0) bass(B + (e === 14 ? 7 : 0), t, six * 1.6, 0.12);
+      if (e === 0 || e === 3 || e === 6 || e === 10 || e === 12) guitar(B, t, six * 1.7, 0.12 + h * 0.08);
+    } else if (e === 0 || e === 6 || e === 8) bass(B + (e === 6 ? 7 : 0), t, six * 3.4, 0.1);
+    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, calm ? 0.012 : 0.007 + h * 0.005, 1700, 0.3));
     mel.forEach(([, n, d]) => {
-      const L = L4(d, six);
-      piano(n, t, L, 0.2);
-      strings(n, t, L, 0.012 + h * 0.016, 2400 + h * 1600, 0.06);
-      if (h > 0.6) strings(n - 12, t, L, 0.012, 1800, 0.08);
+      const L = L4(d, six) * 0.92;
+      if (calm) {
+        bell(n + 12, t, 0.05);
+        piano(n, t, L, 0.18);
+      } else {
+        flute(n, t, L, hot ? 0.05 : 0.085);
+        if (sec === 'b') strings(n, t, L, 0.018 + h * 0.012, 3400, 0.04);
+        else marimba(n, t, 0.06);
+      }
+      if (hot) brass(n - 12, t, L, 0.02 + h * 0.03);
     });
-    if (b === 7 && e === 12 && sec !== 'c') bell(c[3] + 24, t, 0.025);
   }
-  function bossStep(e, bar, c, mel, sec, t, six, pass) {
+  function bossStep(e, bar, c, mel, sec, t, six) {
     const b = bar % 8,
-      low = c[0] < 36 ? c[0] + 12 : c[0],
-      fill = b === 7 && e > 7;
-    if (e % 4 === 0 || e === 6 || e === 14) kick(t, 0.32);
-    if (e === 4 || e === 12 || (fill && e % 2 === 1)) snare(t, 0.2);
-    hat(t, e % 2 ? 0.025 : 0.055);
-    if (e === 0 && (b === 0 || b === 4)) crash(t, 0.1);
-    bass(low - (low > 45 ? 12 : 0), t, six * 0.9, 0.12);
-    if (e % 2 === 0) guitar(low, t, six * 1.2, 0.2);
-    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, 0.012, 1800, 0.08));
+      B = low(c[0]),
+      half = sec === 'c',
+      fill = b === 7 && e >= 8;
+    if (half ? e === 0 || e === 10 : e % 4 === 0 || e === 14) kick(t, 0.31);
+    if (half ? e === 8 : e === 4 || e === 12) snare(t, 0.21);
+    if (fill && e % 2) snare(t, 0.12);
+    if (fill && e >= 12) tom(210 - (e - 12) * 30, t, 0.18);
+    if (!half || e % 2 === 0) hat(t, e % 4 === 2 ? 0.05 : 0.022);
+    if (e === 0 && b % 4 === 0) crash(t, 0.1);
+    if (e % 2 === 0) bass(B, t, six * 1.6, 0.13);
+    if (half ? e === 0 : ![2, 5, 9, 13].includes(e) && (e % 2 === 0 || e === 3 || e === 11)) guitar(B, t, six * (half ? 14 : 1.1), 0.2);
+    // a clock that won't stop ticking
+    if (sec !== 'c') strings(c[2 + ([0, 1, 2, 1][e % 4])] + 12, t, six * 0.7, 0.011, 3000, 0.01);
+    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, half ? 0.02 : 0.011, 1500, 0.1));
     mel.forEach(([, n, d]) => {
-      const L = L4(d, six);
-      brass(n - 12, t, L, 0.05);
-      strings(n, t, L, 0.03, 4200, 0.02);
-      piano(n, t, L, 0.24);
+      const L = L4(d, six) * 0.94;
+      if (half) {
+        strings(n, t, L, 0.036, 3000, 0.12);
+        strings(n - 12, t, L, 0.02, 2200, 0.12);
+        bell(n, t, 0.05);
+      } else {
+        brass(n - 12, t, L, 0.06);
+        strings(n, t, L, sec === 'b' ? 0.036 : 0.024, 4600, 0.02);
+        if (sec === 'b') piano(n + 12, t, L, 0.16);
+      }
     });
   }
   function clearStep(e, bar, c, mel, sec, t, six) {
     const b = bar % 8,
-      low = c[0] < 36 ? c[0] + 12 : c[0];
-    if (e === 0 || e === 8 || (b === 7 && e === 0)) kick(t, 0.28);
-    if (e === 4 || e === 12) snare(t, 0.16);
-    if (e % 2 === 0) hat(t, 0.04);
-    if (e === 0 && (b === 0 || b === 7)) crash(t, 0.1);
-    if (e % 4 === 0 && b < 7) bass(low - 12, t, six * 3.5, 0.12);
-    if (e % 2 === 0 && b < 7) piano(c[1 + ((e / 2) % 4)] + 12, t, six * 2, 0.1);
-    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n + 12, t, six * (b === 7 ? 30 : 16), 0.012, 2600, 0.1));
+      B = low(c[0]),
+      last = b === 7;
+    if (!last || e === 0) {
+      if (e === 0 || e === 8 || e === 6) kick(t, 0.28);
+      if (e === 4 || e === 12) snare(t, 0.17);
+      if (e % 2 === 0) hat(t, 0.04);
+      if (e % 4 === 0) bass(B, t, six * 3.5, 0.12);
+      if (e % 2 === 0) pluck(c[FIG[(e / 2) % 8]] + 12, t, 0.04);
+    }
+    if (e === 0 && (b === 0 || b === 4 || last)) crash(t, 0.1);
+    if (e === 0) [c[2], c[3], c[4]].forEach((n) => strings(n + 12, t, six * (last ? 28 : 16), 0.012, 2600, 0.08));
     mel.forEach(([, n, d]) => {
       const L = L4(d, six);
-      brass(n - 12, t, L + (b === 7 ? 1 : 0), 0.055);
-      piano(n, t, L + 0.3, 0.26);
-      bell(n + 12, t, 0.025);
+      brass(n - 12, t, L, 0.06);
+      brass(n, t, L, 0.035);
+      flute(n + 12, t, L, 0.03);
+      piano(n, t, L, 0.2);
     });
   }
-  function wornStep(e, bar, c, mel, sec, t, six, pass) {
-    const b = bar % 8,
-      i = [0, 2, 3, 4, 3, 2, 1, 2];
-    if (e % 2 === 0) piano(c[i[e / 2]], t, six * (e ? 5 : 14), e ? 0.09 : 0.16);
-    if (e === 0 && (sec === 'b' || pass)) [c[2], c[3], c[4]].forEach((n) => strings(n, t, six * 16, 0.009, 1200, 0.8));
+  function wornStep(e, bar, c, mel, sec, t, six) {
+    const B = low(c[0]) + 12;
+    if (e === 0 || e === 8) tuba(e ? B - 5 : B, t, six * 3, 0.17);
+    if (e === 4 || e === 12) [c[2], c[3], c[4]].forEach((n) => pluck(n, t, 0.045));
+    if (e % 4 === 2) hiss(t, 0.04, 0.018, 6200, 1, 'highpass', { bus: mg });
+    if (e === 0) drum(t, 0.09);
     mel.forEach(([, n, d]) => {
-      const L = L4(d, six);
-      piano(n, t, L + 0.4, 0.24);
-      if (sec === 'b') strings(n, t, L, 0.012, 2600, 0.25);
+      const L = L4(d, six) * 0.8;
+      sec === 'a' ? tuba(n - 12, t, L, 0.12) : flute(n, t, L, 0.085);
+      marimba(n, t, sec === 'a' ? 0.05 : 0.08);
     });
   }
-
-
+  // the quiet songs turned up, so none of them drops away
+  const LOUD = { camp: 1.6, worn: 1.3 };
   const SONGS = {
-    opening: [OPEN, openStep, 'Lanternspire', 'The opening song'],
-    camp: [CAMP, campStep, 'Hearthside', 'Camp, while you prepare'],
-    climb: [CLIMB, climbStep, 'Up the Dark Stair', 'Climbing. It grows with the danger and as the oil runs low'],
-    boss: [BOSS, bossStep, 'The Wickwarden', 'The keeper of the stairs'],
-    cleared: [CLEAR, clearStep, 'One Floor Higher', 'A floor cleared'],
-    worn: [WORN, wornStep, 'Back at Camp', 'When the party is worn out'],
+    opening: [OPEN, openStep, 'Up We Go', 'The opening song'],
+    camp: [CAMP, campStep, 'Soup for Six', 'Camp, while you get ready'],
+    climb: [CLIMB, climbStep, 'A Door With a Sky Behind It', 'On the way up. It grows when there’s trouble'],
+    boss: [BOSS, bossStep, 'Both Hands on the Door', 'The Snuffer'],
+    cleared: [CLEAR, clearStep, 'That Counts', 'A floor cleared'],
+    worn: [WORN, wornStep, 'Sit Down a Minute', 'When everyone is worn out'],
   };
   const T = () => ac.currentTime,
     F = {
@@ -677,6 +760,35 @@
         hiss(T(), 0.22, 0.07, 1400, 0.8, 'bandpass', { to: 500 });
         note(520, T(), 0.16, 0.03, 'sine', { to: 900 });
       },
+      // the breath before a big move
+      bigin: () => {
+        hiss(T(), 0.7, 0.09, 300, 0.8, 'bandpass', { to: 6500 });
+        [57, 64, 69, 76].forEach((n, i) => note(hz(n), T() + i * 0.05, 1, 0.05, 'sawtooth', { lp: 2400, wet: 1 }));
+      },
+      slam: () => {
+        hiss(T(), 0.7, 0.32, 300, 0.4, 'lowpass', { to: 50 });
+        note(92, T(), 0.6, 0.34, 'sine', { to: 28 });
+        note(180, T(), 0.12, 0.1, 'square', { to: 50, lp: 600 });
+      },
+      bonk: () => {
+        note(620, T(), 0.09, 0.12, 'sine', { to: 330 });
+        note(1240, T(), 0.05, 0.05, 'triangle', { to: 700 });
+      },
+      gong: () => {
+        [1, 1.48, 2.02, 2.74, 3.9].forEach((k, i) => note(147 * k, T(), 3 - i * 0.45, 0.17 / (i + 1), 'sine', { wet: 1 }));
+        hiss(T(), 0.4, 0.1, 500, 0.5, 'lowpass');
+      },
+      shatter: () => {
+        hiss(T(), 0.22, 0.09, 6500, 1.5);
+        [2100, 2900, 3700].forEach((f, i) => note(f, T() + i * 0.03, 0.16, 0.025, 'sine', { to: f * 0.8 }));
+      },
+      freeze: () => [1800, 2400, 3000].forEach((f, i) => note(f, T() + i * 0.04, 0.3, 0.022, 'sine', { to: f * 1.2, wet: 1 })),
+      splash: () => hiss(T(), 0.35, 0.1, 1800, 0.6, 'bandpass', { to: 500 }),
+      gate: () => {
+        hiss(T(), 1, 0.12, 180, 0.8, 'lowpass');
+        note(70, T(), 0.9, 0.12, 'sawtooth', { to: 48, lp: 260 });
+        note(98, T() + 0.8, 0.3, 0.2, 'sine', { to: 40 });
+      },
       sit: () => note(300, T(), 0.25, 0.04, 'triangle', { to: 180 }),
       pour: () => [0, 0.06, 0.12].forEach((d, i) => note(500 + i * 90, T() + d, 0.1, 0.025, 'sine', { to: 300 })),
       snuff: () => {
@@ -691,7 +803,7 @@
     const t = ac.currentTime;
     if (t - (lastAt[k] || -1) < 0.045) return;
     lastAt[k] = t;
-    F[k]();
+    F[k] && F[k]();
   };
   window.Snd = {
     wake,
@@ -711,8 +823,12 @@
         if (ac) next = ac.currentTime + 0.25;
       }
     },
-    heat(v) {
-      heat += (v - heat) * 0.08;
+    heat(v, now) {
+      heat += (v - heat) * (now ? 1 : 0.08);
+    },
+    // no sound while nobody is looking at the page
+    hush(q) {
+      if (ac) q ? ac.suspend() : ac.resume();
     },
     on,
     songs: Object.entries(SONGS).map(([id, [S, , name, text]]) => ({

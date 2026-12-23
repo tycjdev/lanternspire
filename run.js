@@ -618,7 +618,7 @@
       const j = { stairs: 'archer', 'stairs-done': 'archer', key: 'bell', door: 'warden', chest: 'dancer', explore: 'bell', hunt: 'warden', boss: 'warden' }[why],
         s = this.heroes().find((u) => u.type === j) || this.leader();
       if (s) this.say(s, why);
-      this.e('goal', { why, k: g.k });
+      this.e('goal', { why, to: g.k });
     }
     goalDone() {
       const g = this.goal;
@@ -634,6 +634,7 @@
     /* ---------- the walk ---------- */
     walk(u) {
       const L = this.leader();
+      if (!L) return;
       if (u === L) return this.lead(u);
       u.next = this.t + 0.2;
       if (u.type === 'mender' && !u.out && this.healWalk(u)) return;
@@ -1623,7 +1624,7 @@
     }
   }
   // how much tougher monsters get, per floor: [health, damage]
-  LS.SCALE = [null, [2, 2.5], [2.6, 3.5], [3.5, 4.8], [4.4, 6], [5.3, 6.9], [5.8, 7.2], [6.4, 7.6], [6.8, 7.3], [8, 8.2], [7.9, 5.6]];
+  LS.SCALE = [null, [2, 2.5], [2.6, 3.5], [3.5, 4.8], [4.4, 6], [5.3, 6.9], [5.8, 7.2], [6.4, 7.6], [6.8, 7.3], [8, 8.2], [7.4, 5.2]];
   LS.GROW = 0.05; // health and attack gained per level
   LS.RAGE = 5.2; // how much of a big move one normal hit charges
   Object.assign(LS, { Run, DT, man, hyp, lootRoll, TIME_UP, SPOT });
