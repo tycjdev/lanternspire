@@ -102,7 +102,7 @@ function menu() {
 let ready = {};
 function scoutCard(w) {
   const s = LS.scout(G),
-    d = el(`<section class="scout"><div class="talk"><span class="who"></span><div><p><b>Liam:</b> “${esc(s.liam)}”</p><p><b>Luka:</b> “${esc(s.luka)}”</p></div></div><p class="spec">${esc(s.special)}</p><div class="mons"></div><div class="rdy"><b>Are we ready?</b> <span></span></div></section>`);
+    d = el(`<section class="scout"><div class="talk"><span class="who"></span><div><p><b>Liam:</b> “${esc(s.liam)}”</p><p><b>Luka:</b> “${esc(s.luka)}”</p></div></div><p class="spec">${esc(s.special)}</p><div class="mons"></div>${LS.learned(G, G.floor) ? `<p class="spec">They have been here before: ${LS.learned(G, G.floor) * 3}% stronger and tougher on this floor.</p>` : ''}<div class="rdy"><b>Are we ready?</b> <span></span></div></section>`);
   d.querySelector('.who').append(still('bell', { scale: 2, dir: 7.6, crop: [0.24, 0.24, 0.52, 0.52] }), still('dancer', { scale: 2, dir: 0.4, crop: [0.24, 0.24, 0.52, 0.52] }));
   s.mons.forEach((m) => {
     const b = button(`<span>${esc(m.name)}</span>${m.good ? `<em>${m.good} ▲</em>` : ''}`, () => {

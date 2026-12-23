@@ -47,7 +47,7 @@
       blurb: 'Big shield, big stomach. Holds the monsters.',
       paths: {
         a: ['Bulwark', 'Hold the line also shields every friend near Joma'],
-        b: ['Avalanche', 'Hits 50% harder and every hit pushes the monster back'],
+        b: ['Avalanche', '30% more health, hits 60% harder, and every swing also catches monsters standing close'],
       },
     },
     archer: {
@@ -78,7 +78,7 @@
       skills: ['blast', 'ignite', 'flare', 'trim'],
       blurb: 'Fire that hits whole groups.',
       paths: {
-        a: ['Sunkeeper', 'Fireballs are 60% bigger and leave fire behind'],
+        a: ['Sunkeeper', 'Fireballs are 60% bigger, hit 15% harder and leave fire behind'],
         b: ['Lamplighter', 'The lantern shines 2 tiles further, and Flare comes more often'],
       },
     },
@@ -95,7 +95,7 @@
       blurb: 'Rings a very loud bell. Stuns monsters, speeds up friends.',
       paths: {
         a: ['Loudest Bell', 'Toll stuns for much longer'],
-        b: ['Bell Choir', 'Everyone in the party gets March, and Toll comes more often'],
+        b: ['Bell Choir', 'Everyone in the party gets March and hits 14% harder, and Toll comes more often'],
       },
     },
     dancer: {
@@ -127,7 +127,7 @@
       blurb: 'Calm and kind. Heals and shields friends.',
       paths: {
         a: ['Dawnbringer', 'Heals 40% more, and Morning light charges twice as fast'],
-        b: ['Old Promise', 'Wards every friend at once'],
+        b: ['Old Promise', 'Wards every friend at once, with stronger wards, and heals 15% more'],
       },
     },
   };

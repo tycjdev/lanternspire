@@ -356,7 +356,11 @@
       mons: kinds.map((k) => ({ k, name: MON[k].name, text: MON[k].text, good: MON[k].weak ? LIKES[MON[k].weak] : null, bad: MON[k].tough ? LIKES[MON[k].tough] : null })),
     };
   }
-  const camp = (G, policy) => ({ lvl: level(G), heroes: G.heroes, orders: G.orders, pocket: G.pocket && G.gold >= SUPPLY[G.pocket][1] ? G.pocket : null, bless: blessings(G), prize: G.prizes.includes(G.floor) ? null : LS.prizeOf(G.seed, G.floor), policy });
+  // every time a floor beats them they know it a little better: 3% stronger and 3% tougher there for each loss, up to 30%
+  const learned = (G, f) => Math.min(10, (G.falls && G.falls[f]) || 0);
+  const camp = (G, policy) => ({
+    learned: learned(G, G.floor),
+    lvl: level(G), heroes: G.heroes, orders: G.orders, pocket: G.pocket && G.gold >= SUPPLY[G.pocket][1] ? G.pocket : null, bless: blessings(G), prize: G.prizes.includes(G.floor) ? null : LS.prizeOf(G.seed, G.floor), policy });
   // are we ready? One practice walk on a different layout of the same floor. The page adds up a few of these
   function practice(G, i, policy = 'up') {
     const R = new LS.Run(camp(G, policy), LS.makeFloor(mix(G.seed, 99, i), G.floor, 900 + i)).run();
@@ -382,6 +386,7 @@
       out = { won, f, first, full, fell: !!run.fell, lostSince: run.lost || null, xp: 0, gold: 0, items: [], gems: 0, embers: 0, goal: null, bless: false };
     G.runs++;
     G.tries[f] = (G.tries[f] || 0) + 1;
+    if (!won) (G.falls = G.falls || {})[f] = ((G.falls || {})[f] || 0) + 1;
     // the pocket item is only paid for if it was needed
     if (run.paid && run.used) {
       out.used = run.paid;
@@ -524,6 +529,7 @@
       head = run.why === 'time' ? 'The party got lost and tired' : `Everyone sat down on floor ${run.f}`;
       const d = s.firstDown;
       if (d) lines.push(`${nm(d.type)} sat down first, worn out by ${d.by === 'Spikes' ? 'hidden spikes' : an(d.by)}${d.dark ? ' in the dark' : ''}.`);
+      lines.push(`They know this floor better now: ${learned(G, run.f) * 3}% stronger and tougher next time.`);
       if (top && (!d || top[0] !== d.by)) lines.push(`Most of the damage came from ${isName(top[0]) ? top[0] : top[0] + (top[0].endsWith('s') ? '' : 's')}.`);
     }
     return { head, lines, tip: res.won ? null : suggest(G, run), top: top ? top[0] : null, topTip: top ? tipFor(top[0]) : null };
@@ -573,6 +579,6 @@
     }
   }
 
-  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, forgeCost, orderPrice, orderFor, order, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
+  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, forgeCost, orderPrice, orderFor, order, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, learned, report, suggest, apply, TIPS });
   if (typeof module !== 'undefined') module.exports = LS;
 })(typeof window !== 'undefined' ? window : globalThis);

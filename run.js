@@ -92,6 +92,10 @@
       this.u = [];
       // everything that skills, gear, blessings and floors can turn up or down
       Object.assign(this, { far: 0, healK: 1, partyOut: 1, partyIn: 1, monOut: 1, goldK: 1, bonus: 0, flareK: 1, burnK: 1, unDark: 0, ccMax: 99, monCd: 1, cold: 0, hushMon: 0, loudT: -9, crumbs: 0, fightN: 0, fightT: 0, freeze: 0, rulesT: 0, rulesOn: {}, noBig: 0, dance: 0, bigUp: 0, jogT: 0, angry: 0, hypeAll: 0, mhp: (LS.SCALE[fl.f] || [1])[0] });
+      // what losing here has taught them
+      const k = (camp.learned || 0) * 0.03;
+      this.partyOut += k;
+      this.partyIn -= k;
       this.pfx = (camp.bless || []).filter((k) => LS.FX[k]).map((k) => ({ k, f: LS.FX[k], p: 1 }));
       this.rules = (this.F.rules || []).map((k) => ({ k, f: LS.RULE[k] || {}, n: 6 }));
       this.slip = this.rules.some((q) => q.k === 'slip');
@@ -136,7 +140,7 @@
         b = this.bless;
       Object.values(h.gear || {}).forEach((k) => k && Object.entries(GEAR[k][4]).forEach(([a, v]) => (m[a] = (m[a] || 0) + v)));
       const lv = 1 + (this.lvl - 1) * LS.GROW,
-        hp = round((j.hp * lv + (m.hp || 0)) * (b.warm ? 1.06 : 1)),
+        hp = round((j.hp * lv + (m.hp || 0)) * (b.warm ? 1.06 : 1) * (h.job === 'warden' && h.path === 'b' && this.lvl >= 10 ? 1.3 : 1)),
         sk = {};
       (h.on || []).forEach((k) => (sk[k] = 1));
       const pa = this.lvl >= 10 ? h.path || null : null,
@@ -153,7 +157,7 @@
         if (g[6] === 2) set++;
       });
       for (const n of [2, 3]) if (set >= n) fx.push({ k: h.job + '.set' + n, f: LS.FX[h.job + '.set' + n], p: 1 });
-      if (pa === 'b' && h.job === 'bell') sk.march = 1;
+      if (pa === 'b' && h.job === 'bell') (sk.march = 1), (this.partyOut *= 1.14);
       return this.unit({
         team: 0,
         revs: 1,
@@ -169,7 +173,7 @@
         pa,
         hp,
         max: hp,
-        atk: (j.atk * lv + (m.atk || 0)) * (pa === 'b' && h.job === 'warden' ? 1.5 : 1) * (b.elbows ? 1.05 : 1),
+        atk: (j.atk * lv + (m.atk || 0)) * (pa === 'b' && h.job === 'warden' ? 1.6 : pa === 'a' && h.job === 'lamp' ? 1.15 : 1) * (b.elbows ? 1.05 : 1),
         rage: 30,
         cd: j.cd * (1 - (m.fast || 0)) * (pa === 'b' && h.job === 'archer' ? 0.74 : 1),
         mv: j.mv * 0.72,
@@ -1011,7 +1015,7 @@
       return true;
     }
     heal(m, p, k = 1) {
-      const v = k * (12 + m.atk * 0.55 + (this.f > 10 ? m.atk * 0.12 : 0)) * (1 + (m.m.heal || 0)) * (m.sk.mend ? 1.5 : 1) * (m.pa === 'a' ? 1.4 : 1),
+      const v = k * (12 + m.atk * 0.55 + (this.f > 10 ? m.atk * 0.12 : 0)) * (1 + (m.m.heal || 0)) * (m.sk.mend ? 1.5 : 1) * (m.pa === 'a' ? 1.4 : m.pa === 'b' ? 1.15 : 1),
         f = (q, g) => {
           if (q.noheal > this.t) return;
           const c = { v: v * g * this.healK };
@@ -1515,7 +1519,7 @@
           const ws = pals.filter((p) => man(p, u) <= 6 && p.shield <= 0 && p.hp < p.max * 0.9 && foes.some((f) => man(f, p) <= 3)).sort((a, b) => a.hp / a.max - b.hp / b.max);
           if (ws[0] && ready('ward', 6)) {
             (u.pa === 'b' ? ws : [ws[0]]).forEach((p) => {
-              p.shield = max(25 + this.lvl * 3, this.f > 10 ? p.max * 0.16 : 0);
+              p.shield = max(25 + this.lvl * 3, this.f > 10 ? p.max * (u.pa === 'b' ? 0.22 : 0.16) : 0);
               this.e('ward', { id: p.id, x: p.px, y: p.py });
             });
             u.next = T0 + 0.6;
@@ -1600,14 +1604,13 @@
           this.pend(0.16, () => {
             if (e.gone || u.out) return;
             this.strike(u, e);
-            const shove = u.sk.shove && !(u.cool.shove > this.t),
-              ram = u.type === 'warden' && u.pa === 'b';
-            if (!e.gone && (shove || ram) && !big(e.type)) {
-              if (shove) {
-                u.cool.shove = this.t + 5;
-                u.full = { ...u.full, shove: 5 };
-              }
-              this.stunIt(e, shove ? 1 : 0.4);
+            const shove = u.sk.shove && !(u.cool.shove > this.t);
+            // a big swing catches whoever stands close as well
+            if (u.type === 'warden' && u.pa === 'b') this.foesAll().forEach((o) => o !== e && o.awake && !o.hidden && !o.under && hyp(o, e) < 1.7 && this.hurt(o, u.atk * 0.45, u));
+            if (!e.gone && shove && !big(e.type)) {
+              u.cool.shove = this.t + 5;
+              u.full = { ...u.full, shove: 5 };
+              this.stunIt(e, 1);
               this.push(e, u, 1.1);
             }
           });
