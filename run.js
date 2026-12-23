@@ -18,12 +18,14 @@
   const SPOT = { warden: [0, 0], dancer: [-0.7, -1.7], bell: [1, 1.1], archer: [1.3, -0.8], mender: [2.2, 0.5], lamp: [2.6, -0.9] };
   const PACE = 0.27;
 
+  // gold grows with the floors, but slower and slower
+  LS.purse = (f) => (f <= 25 ? f : 25 + (f - 25) * 0.45);
   function lootRoll(r, f, rich, coin, dark) {
     if (f > 10) {
-      const gold = round((5 + f * 0.8) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
+      const gold = round((5 + LS.purse(f) * 0.8) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
       if (r() > (rich ? 1 : 0.5)) return { gold, item: null };
       const q = r();
-      return { gold, item: q < 0.14 ? { gem: round(8 + f * 2) } : q < 0.34 ? { ember: round((3 + f * 0.09) * (rich ? 2 : 1)) } : { gear: LS.rollGear(r, f, rich) } };
+      return { gold, item: q < 0.14 ? { gem: round(8 + LS.purse(f) * 2) } : q < 0.34 ? { ember: round((3 + f * 0.09) * (rich ? 2 : 1)) } : { gear: LS.rollGear(r, f, rich) } };
     }
     const gold = round((4 + f * 1.1) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
     let item = null;
@@ -886,7 +888,8 @@
         u.next = T0 + 0.7;
         return;
       }
-      if (g.k === 'door' && d < 1.7) {
+      // with the key in hand a gate in the way is opened, wherever they were really going
+      if ((g.k === 'door' && d < 1.7) || (this.hasKey && !this.doorOpen && this.fl.doors.some((q) => hyp(u, q) < 1.3))) {
         this.doorOpen = true;
         this.fl.doors.forEach((q) => (this.tile[this.K(q.x, q.y)] = T.FLOOR));
         this.cache.clear();
@@ -1369,7 +1372,7 @@
       }
       if (u.type === 'archer') {
         const f = foes.filter((e) => man(e, u) <= 9).sort((a, b) => hyp(a, u) - hyp(b, u)).slice(0, 8);
-        if (f.length < 3 && !boss) return false;
+        if (!f.length || (f.length < 3 && !boss)) return false;
         const n = max(6, f.length) + (great ? 6 : 0);
         for (let i = 0; i < n; i++) {
           const e = f[i % f.length];

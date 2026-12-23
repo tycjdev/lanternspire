@@ -10,7 +10,7 @@
 
   // experience for each level. The whole party shares one level. Going straight up gets to about 8 by the boss, clearing floors gets to 10
   const NEED = [0, 0, 100, 210, 330, 460, 600, 750, 910, 1080, 1260];
-  for (let l = 11; l <= MAXLVL; l++) NEED[l] = NEED[l - 1] + (l <= 20 ? 200 : l <= 30 ? 280 : l <= 40 ? 370 : 450);
+  for (let l = 11; l <= MAXLVL; l++) NEED[l] = NEED[l - 1] + (l <= 20 ? 200 : l <= 30 ? 360 : l <= 40 ? 480 : 600);
   const levelFor = (xp) => {
     let l = 1;
     while (l < MAXLVL && xp >= NEED[l + 1]) l++;
@@ -399,7 +399,7 @@
       });
     if (won) {
       G.wins++;
-      out.gold = run.gold + (first ? 12 + 4 * f : 0) + (full ? 6 + 2 * f : 0);
+      out.gold = Math.round(run.gold + (first ? 12 + 4 * LS.purse(f) : 0) + (full ? 6 + 2 * LS.purse(f) : 0));
       take(run.found);
       out.gold += out.gems;
       G.gold += out.gold;
@@ -409,7 +409,7 @@
       out.goal = { name: g[1], ok, prize: 0 };
       if (ok && !G.goals[f]) {
         G.goals[f] = 1;
-        out.goal.prize = 10 + 4 * f;
+        out.goal.prize = Math.round(10 + 4 * LS.purse(f));
         G.gold += out.goal.prize;
         out.xp += 20;
       }

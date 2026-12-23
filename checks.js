@@ -76,10 +76,18 @@ function climbs(from, n) {
       play = () => {
         const G = anyParty(i),
           R = LS.startRun(G);
-        let k = 0;
+        let k = 0,
+          calm = 0;
         try {
           while (!R.done && k++ < 14000) {
+            const T1 = R.t;
             R.tick();
+            // walking for minutes without meeting anything means they are lost
+            calm = R.mode === 'walk' ? calm + R.t - T1 : 0;
+            if (calm > 150) {
+              bad.push(`floor ${f}, seed ${i}: lost for ${Math.round(calm)} seconds, going to ${R.goal && R.goal.k}`);
+              break;
+            }
             if (R.ask) R.choose(i % 3 ? 'clear' : 'up');
           }
           LS.report(G, R, LS.finish(G, R));
