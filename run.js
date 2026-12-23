@@ -2,7 +2,7 @@
    opens chests and looks for the way up. No drawing in here: the page watches a Run, and checks.js plays thousands.
    Everybody moves freely (px, py), at any angle and speed. x and y are only the tile they happen to be standing on. */
 (function (root) {
-  const LS = root.LS || require('./data.js');
+  const LS = root.LS || (require('./data.js'), require('fs').existsSync(__dirname + '/scales.js') && require('./scales.js'), require('./data.js'));
   const { rng, mix, GEAR, MON, HIT, FLOORS, T, D4, BIG, HEROES } = LS;
   const DT = 0.1,
     TIME_UP = 900,
@@ -20,10 +20,10 @@
 
   function lootRoll(r, f, rich, coin, dark) {
     if (f > 10) {
-      const gold = round((4 + f * 1.1) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
+      const gold = round((5 + f * 0.8) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
       if (r() > (rich ? 1 : 0.5)) return { gold, item: null };
       const q = r();
-      return { gold, item: q < 0.14 ? { gem: round(8 + f * 3) } : q < 0.34 ? { ember: round((3 + f * 0.09) * (rich ? 2 : 1)) } : { gear: LS.rollGear(r, f, rich) } };
+      return { gold, item: q < 0.14 ? { gem: round(8 + f * 2) } : q < 0.34 ? { ember: round((3 + f * 0.09) * (rich ? 2 : 1)) } : { gear: LS.rollGear(r, f, rich) } };
     }
     const gold = round((4 + f * 1.1) * (rich ? 2.2 : 1) * (1 + coin) * (dark ? 1.3 : 1));
     let item = null;

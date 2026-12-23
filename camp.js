@@ -10,7 +10,7 @@
 
   // experience for each level. The whole party shares one level. Going straight up gets to about 8 by the boss, clearing floors gets to 10
   const NEED = [0, 0, 100, 210, 330, 460, 600, 750, 910, 1080, 1260];
-  for (let l = 11; l <= MAXLVL; l++) NEED[l] = NEED[l - 1] + (l <= 20 ? 160 : l <= 30 ? 215 : 265);
+  for (let l = 11; l <= MAXLVL; l++) NEED[l] = NEED[l - 1] + (l <= 20 ? 200 : l <= 30 ? 280 : l <= 40 ? 370 : 450);
   const levelFor = (xp) => {
     let l = 1;
     while (l < MAXLVL && xp >= NEED[l + 1]) l++;
@@ -246,6 +246,15 @@
     capOf = (G) => LS.strengthAt(G.top) + 1,
     canForge = (G, k) => wickHere(G) && !!GEAR[LS.stronger(k)] && GEAR[k][5] < capOf(G),
     meltWorth = (G, k) => Math.round(LS.meltFor(k) * (G.bless.includes('coals') ? 1.5 : 1));
+  // Mr. Rips sells bags of embers too, three for each new floor
+  const bagPrice = (G) => 20 * LS.strengthAt(G.top) + 20;
+  function buyEmbers(G) {
+    if (!wickHere(G) || !G.shop.embers || G.gold < bagPrice(G)) return false;
+    G.gold -= bagPrice(G);
+    G.shop.embers--;
+    G.embers += EMBERS;
+    return true;
+  }
   function forge(G, h, s) {
     const k = h.gear[s];
     if (!k || !canForge(G, k) || G.embers < EMBERS) return false;
@@ -282,6 +291,7 @@
         x = (l) => (r() < 0.4 ? '~' + p(l.filter((q) => (LS.RARE_FROM[q[0]] || 1) <= LS.chapterOf(G.top)))[0][0] : '');
       return {
         floor: G.top,
+        embers: 3,
         items: [...p(['blade', 'bow', 'staff', 'spoon', 'bell']).slice(0, 3).map((b) => `${b}@${s}${x(LS.RARE_WEAPON)}`), ...p(['coat', 'coat', 'mail', 'cloak']).slice(0, 2).map((b) => `${b}@${s}${x(LS.RARE_ARMOR)}`), ...p(['ring', 'boots', 'stone']).slice(0, 1).map((b) => `${b}@${s}${x(LS.RARE_CHARM)}`)],
       };
     }
@@ -534,6 +544,6 @@
     }
   }
 
-  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
+  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
   if (typeof module !== 'undefined') module.exports = LS;
 })(typeof window !== 'undefined' ? window : globalThis);

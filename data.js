@@ -18,7 +18,7 @@
     "warden.b1": ["Clang", "Every 3rd hit stuns for 1s"],
     "warden.b2": ["Throw the shield", "Every 6s, the shield flies through 3 monsters and comes back"],
     "warden.b3": ["Hungry", "The less health Joma has, the faster Joma hits, up to 60%"],
-    "warden.b4": ["All you can eat", "Beating an monster heals 12% and resets every wait"],
+    "warden.b4": ["All you can eat", "Beating a monster heals 12% and resets every wait"],
     "archer.s0": ["I said left", "The party sees 2 tiles further ahead"],
     "archer.s1": ["Told you so", "+25% damage for 6s after a friend steps on a trap"],
     "archer.s2": ["The twelfth arrow", "Once a floor, when a friend is about to sit down, one arrow hits the attacker for 6 times damage"],
@@ -29,7 +29,7 @@
     "archer.a4": ["Eleven", "Every 11th arrow does 10 times damage"],
     "archer.b0": ["Grumble", "Shoots 4% faster with each shot at the same monster, up to 40%"],
     "archer.b1": ["Bounce", "Arrows bounce to one more monster for half damage"],
-    "archer.b2": ["And another thing", "Beating an monster fires 2 free arrows"],
+    "archer.b2": ["And another thing", "Beating a monster fires 2 free arrows"],
     "archer.b3": ["Complaint storm", "Each different monster hit in a fight adds 6% attack speed"],
     "archer.b4": ["Final complaint", "At the start of a fight, shoots for free for 5s at double speed"],
     "lamp.s0": ["Travel light", "The party sees 2 tiles further into the fog"],
@@ -63,7 +63,7 @@
     "dancer.s2": ["Not scared", "Can’t be scared, blinded or put to sleep. Hits 20% harder on dark floors"],
     "dancer.a0": ["Run away!", "After a bonk from behind, can’t be hit for 1s"],
     "dancer.a1": ["Where’s Liam?", "Every 6s, monsters forget about Liam for 3s"],
-    "dancer.a2": ["Again!", "Beating an monster makes Peekaboo ready at once"],
+    "dancer.a2": ["Again!", "Beating a monster makes Peekaboo ready at once"],
     "dancer.a3": ["Mine!", "Every 8s, takes a monster’s armor or weapon away"],
     "dancer.a4": ["Everywhere", "Peekaboo hits two monsters at once"],
     "dancer.b0": ["No no no", "Hits 6% faster with every hit, up to 60%"],
@@ -127,7 +127,7 @@
     ["Old key", "Opens one locked chest a floor for free"],
     ["Feather", "Never sets off floor traps"],
     ["Ember", "Burning lasts twice as long"],
-    ["Tiny drum", "Beating an monster charges the big move by 8%"],
+    ["Tiny drum", "Beating a monster charges the big move by 8%"],
   ];
   const RARE_FROM = {"Warm": 1, "Chilly": 1, "Sneaky": 1, "Greedy": 1, "Patient": 1, "Tidy": 1, "Prickly": 1, "Cosy": 1, "Padded": 1, "Quiet": 1, "Fireproof": 1, "Quick": 1, "Compass": 1, "Button": 1, "Magnifying glass": 1, "Sweet": 1, "Candle stub": 1, "Ember": 1, "Bouncing": 2, "Brave": 2, "Woolly": 2, "Glowing": 2, "Whistle": 2, "Feather": 2, "Heavy": 3, "Tall-collared": 3, "Old key": 3, "Lively": 4, "Stubborn": 4, "Tiny drum": 4, "Night-loving": 5, "Generous": 5, "Friendship bracelet": 5, "Eager": 6, "Lucky": 6, "Marble": 6};
   const LEGENDS = [
@@ -297,7 +297,7 @@
     const make = (name, kind, b, k, rar, fx, job, note) => {
       const e = stats(b, s, k),
         t = effectText(e);
-      return [name, kind, Math.round(32 * s * [1, 1.35, 1.8, 2.4, 3][rar]), t.charAt(0).toUpperCase() + t.slice(1) + (note ? '. ' + note : ''), e, s, rar, fx, job, note];
+      return [name, kind, Math.round(30 * s * (1 + 0.1 * s) * [1, 1.35, 1.8, 2.4, 3][rar]), t.charAt(0).toUpperCase() + t.slice(1) + (note ? '. ' + note : ''), e, s, rar, fx, job, note];
     };
     if (base.startsWith('U:')) {
       // something from the first floors, made stronger by Wick
@@ -310,7 +310,7 @@
       if (e.regen) e.regen = +(e.regen + 0.45 * d).toFixed(1);
       if (slotKind(o[1]) === 'charm' && !e.regen) e.hp = Math.round((e.hp || 0) + 8 * d);
       const t = effectText(e);
-      return [o[0], o[1], Math.round(o[2] + 32 * d), t.charAt(0).toUpperCase() + t.slice(1), e, s, 0, null, null, null];
+      return [o[0], o[1], Math.round(o[2] + 60 * d), t.charAt(0).toUpperCase() + t.slice(1), e, s, 0, null, null, null];
     }
     if (base.startsWith('L:')) {
       const l = LEGENDS.find((q) => q[0] === base.slice(2));

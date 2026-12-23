@@ -1007,7 +1007,8 @@
   };
   const made = {};
   function icon(k, tint) {
-    if (!made[k]) {
+    const id = k + (tint || '');
+    if (!made[id]) {
       P = [];
       D[k](ramp(tint || '#cccccc'));
       const c = document.createElement('canvas'),
@@ -1022,11 +1023,11 @@
             g.fillRect(x, y, 1, 1);
           }
         }
-      made[k] = c;
+      made[id] = c;
     }
-    return copyOf(made[k], 'ico');
+    return copyOf(made[id], 'ico');
   }
   K.spot = K.eye;
   K.trim = K.flare;
-  window.Icons = { icon, skill, has: Object.keys(D), skills: Object.keys(K) };
+  window.Icons = { icon, skill, has: Object.keys(D), skills: Object.keys(K), lib: { K, D, Z, INK, mix, ramp, set, each, disc, line, flame, plume, ringer, arcs, man, guard, rays, cross, love, heart, STEEL, GOLD, WOOD, HIDE, SKIN, RED, FIRE, LEAF, BLUE, ROSE, DUSK, PALE } };
 })();
