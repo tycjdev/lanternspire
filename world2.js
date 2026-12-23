@@ -288,7 +288,7 @@ archway=b -.75 0 0 .22 1.9 .3 9a8fb6,8d83aa|b .75 0 0 .22 1.9 .3 9a8fb6,8d83aa|b
     const id = k + '*' + s;
     MODEL[id] = MODEL[id] || ((m, vox) => {
       const d = size(SHAPE[k])[2] * s;
-      draw(m, vox, SHAPE[k], s, 4.4, 1.05 - min(d, 3));
+      draw(m, vox, SHAPE[k], s, 4.4, 1.05 - min(d, 5));
       draw(m, vox, SHAPE.archway, 1, 8, 1.35);
     });
     return id;

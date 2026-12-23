@@ -955,6 +955,7 @@
         put(e[0], x + (w.rows ? jx * 0.3 : jx), Y, y + (w.rows ? jy * 0.3 : jy), e[0] === 'mill' ? 0.4 : e[0] === 'fence' ? round(yaw) * (PI / 2) : e[0] === 'cloud' ? 0.4 : yaw, s);
         if (e[0] === 'mill') put('sails', x + jx + 1.35 * s * sin(0.4), Y + 4.3 * s, y + jy + 1.35 * s * cos(0.4), 0.4, s, 0, 0.7);
         if (w.glow && e[0] === w.glow[0] && d < 3) glow.push({ x: x + jx, y: y + jy, r: w.glow[2] * s, c: w.glow[1] });
+        if (w.glow2 && e[0] === w.glow2[0] && d < 3) glow.push({ x: x + jx, y: y + jy, r: w.glow2[2] * s, c: w.glow2[1] });
       }
     // washing lines across some of the streets
     if (w.lines)
@@ -1039,7 +1040,7 @@
       }
     let y = at(C.x, C.y) - 0.3;
     for (let f = 1; f <= 10; f++) {
-      const s = 1.22 - f * 0.062, lit = f <= cleared, a0 = f * 2.1, H = (13 / 6) * s, ledge = y + (2 / 6) * s;
+      const s = 1.22 - f * 0.062, lit = cleared > (f - 1) * 10, a0 = f * 2.1, H = (13 / 6) * s, ledge = y + (2 / 6) * s;
       put('drum', C.x, y, C.y, f * 0.7, s);
       // what grows on the ledge, going round
       const r = 2.95 * s;
@@ -1051,7 +1052,7 @@
       for (let i = 0; i < 5; i++) {
         const a = a0 + 0.45 + (i / 5) * 6.283;
         if (f === 1 && cos(a) > 0.6) continue;
-        put(lit ? 'win1' : 'win0', C.x + sin(a) * 2.36 * s, y + H * 0.36, C.y + cos(a) * 2.36 * s, a, 1.1 * s);
+        put(cleared >= (f - 1) * 10 + (i + 1) * 2 ? 'win1' : 'win0', C.x + sin(a) * 2.36 * s, y + H * 0.36, C.y + cos(a) * 2.36 * s, a, 1.1 * s);
       }
       if (lit) glow.push({ x: C.x + sin(a0) * 3.4, y: C.y + 3.6, Y: y + H * 0.5, r: 3, c: [1.2, 0.8, 0.4] });
       y += H - 0.06;

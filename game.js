@@ -56,7 +56,7 @@ const fetchKey = (k) => {
 const save = () => G && store(KEY, G);
 function load() {
   const g = fetchKey(KEY);
-  return g && g.v === 2 && Array.isArray(g.heroes) ? g : null;
+  return g && g.v === 2 && Array.isArray(g.heroes) ? LS.migrate(g) : null;
 }
 // how the game is set up. Kept apart from the save, so a new climb keeps it
 const opt = { close: still2 ? 'off' : 'on', music: true, sfx: true, ...fetchKey(KEY + '-opt') };
@@ -67,14 +67,44 @@ function setOpt(k, v) {
 }
 
 /* ---------- looks: gear recolours the heroes ---------- */
-const TINT = { iron: '#e8eef5', moon: '#8fd6ff', thorn: '#a6e06c', yew: '#d39a52', long: '#f0d48a', storm: '#86a8ff', ash: '#e9e2d2', sun: '#ffd25a', kind: '#ffb0cb', ladle: '#d9dde6', honey: '#f2b13a', gold: '#ffd25a', cow: '#c9a06a', brass: '#e6b54a', silver: '#e9eef8', coat: '#d6ae74', chain: '#c3cddb', plate: '#f0dc94', cloak: '#4b4678' };
+const TINT = { iron: '#e8eef5', moon: '#8fd6ff', thorn: '#a6e06c', yew: '#d39a52', long: '#f0d48a', storm: '#86a8ff', ash: '#e9e2d2', sun: '#ffd25a', kind: '#ffb0cb', ladle: '#d9dde6', honey: '#f2b13a', gold: '#ffd25a', cow: '#c9a06a', brass: '#e6b54a', silver: '#e9eef8', coat: '#d6ae74', chain: '#c3cddb', plate: '#f0dc94', cloak: '#4b4678' },
+  // iron, copper, folded, leather, frosted, glass, star-tin, fairground, homemade, lamplit
+  METAL = ['#dfe7f0', '#e8935a', '#f4ead2', '#b5764a', '#a9dcff', '#8ff0dc', '#b7b2ff', '#ff86b4', '#8fd07a', '#ffd35c'],
+  KINDPIC = { blade: 'iron', bow: 'yew', staff: 'ash', spoon: 'ladle', bell: 'brass', armor: 'coat', charm: 'ember' },
+  FINEPIC = { blade: 'moon', bow: 'storm', staff: 'sun', spoon: 'gold', bell: 'silver', armor: 'plate', charm: 'lens' },
+  BASEPIC = { coat: 'coat', mail: 'chain', cloak: 'cloak', ring: 'ember', stone: 'heart', boots: 'boots' };
+// the picture and the colour of any item, old or new
+function lookOf(k) {
+  if (!k) return [null, null];
+  const { base, s } = LS.partOf(k);
+  if (!k.includes('@')) return [k, TINT[k]];
+  if (base.startsWith('U:')) return [base.slice(2), TINT[base.slice(2)]];
+  const q = GEAR[k];
+  if (base.startsWith('A:')) return ['a' + base.slice(2), '#ffd9a0'];
+  if (q[6] > 1) {
+    let h = 0;
+    for (const c of q[0]) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return [FINEPIC[q[1]] || FINEPIC[slotOf(k)], hue(h)];
+  }
+  return [BASEPIC[base] || KINDPIC[q[1]] || KINDPIC[slotOf(k)], METAL[min(9, max(0, Math.ceil(s / 2) - 1))]];
+}
+const hue = (h) => '#' + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return round(255 * (0.72 - 0.26 * max(-1, min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('');
 const swapOf = (gear) => {
   const o = {};
-  if (gear && gear.weapon) o.weapon = TINT[gear.weapon];
-  if (gear && gear.armor) o.plate = TINT[gear.armor];
+  if (gear && gear.weapon) o.weapon = lookOf(gear.weapon)[1];
+  if (gear && gear.armor) o.plate = lookOf(gear.armor)[1];
   return o;
 };
-const artOf = (u) => (u.team ? (Spr.DEF[u.type] ? u.type : MON[u.type].art) : u.type);
+// some monsters are drawn from other pictures: paper animals by their shape, copies and shadows from whoever they copy
+const FOLD = ['origami', 'origami_crane', 'origami_hedgehog', 'origami_giraffe'],
+  ALTS = { better: { c: [0.72, 0.95, 1], k: 0.42, css: 'saturate(.35) brightness(1.35) hue-rotate(150deg)' }, copy2: 0, echo: { c: [0.07, 0.05, 0.16], k: 0.72, css: 'brightness(.42) saturate(.6)' }, dark: { c: [0.07, 0.05, 0.16], k: 0.72, css: 'brightness(.42) saturate(.6)' } };
+const artOf = (u) => {
+  if (!u.team) return u.type;
+  if (u.type === 'origami') return FOLD[u.form || 0] || 'origami';
+  if (u.type === 'better' || u.type === 'dark') return u.copy || 'warden';
+  if (u.type === 'echo') return u.who || 'keeper';
+  return Spr.DEF[u.type] ? u.type : MON[u.type].art;
+};
 const stills = {},
   still = (type, o = {}, css = '') => {
     const k = type + JSON.stringify(o),
@@ -88,11 +118,18 @@ const stills = {},
     return c;
   };
 const bust = (h, px) => still(h.job, { scale: 2, dir: 7.6, crop: [0.27, 0.28, 0.46, 0.46], swap: swapOf(h.gear) }, px ? `width:${px}px` : '');
-const mface = (k, px = 40) => still(Spr.DEF[k] ? k : MON[k].art, { scale: 2, dir: 7.6, anim: 'idle' }, `width:${px}px`);
-const ico = (k) => (k && window.Icons && Icons.has.includes(k) ? Icons.icon(k, TINT[k]) : el('<span class="ico none"></span>'));
-const jobOf = (k) => JOBS.find((j) => HEROES[j].skills.includes(k)) || 'boon',
+const mface = (k, px = 40) => still(artOf({ team: 1, type: k }), { scale: 2, dir: 7.6, anim: 'idle' }, `width:${px}px;${ALTS[k] ? 'filter:' + ALTS[k].css : ''}`);
+const ico = (k) => {
+  const [p, t] = lookOf(k);
+  return p && window.Icons && Icons.has.includes(p) ? Icons.icon(p, t) : el('<span class="ico none"></span>');
+};
+const jobOf = (k) => (k.includes('.') ? k.split('.')[0] : JOBS.find((j) => HEROES[j].skills.includes(k)) || 'boon'),
   skico = (k) => (window.Icons && Icons.skills.includes(k) ? Icons.skill(k, jobOf(k)) : el('<span class="ico none"></span>'));
-const BICO = { wick: 'b_wick', sight: 'b_hunter', warm: 'b_hearth', elbows: 'b_sharp', shoes: 'b_swift', hands: 'b_oak', whisper: 'b_vow', boot: 'b_mason', nose: 'b_spark', keepers: 'b_ledger' };
+const BICO = { wick: 'b_wick', sight: 'b_hunter', warm: 'b_hearth', elbows: 'b_sharp', shoes: 'b_swift', hands: 'b_oak', whisper: 'b_vow', boot: 'b_mason', nose: 'b_spark', keepers: 'b_ledger' },
+  bico = (k) => skico(BICO[k] || k);
+// the frame around an item: plain, rare, set, legendary, ancient. The first floors only have plain things in three strengths
+const tier = (k) => (GEAR[k][6] ? ' r' + GEAR[k][6] : k.includes('@') ? '' : ' t' + GEAR[k][5]),
+  RARE = ['', 'Rare', 'Set piece', 'Legendary', 'Ancient'];
 
 /* ---------- screens and small parts ---------- */
 function show(id) {
@@ -225,321 +262,6 @@ function settings() {
   closeRow(c, 'Done');
 }
 
-/* ---------- camp: full screen, and Auto has already done a decent job ---------- */
-let sig = 0;
-function toCamp(g) {
-  if (g) G = g;
-  LS.auto(G);
-  save();
-  phase = 'camp';
-  B = null;
-  show('camp');
-  shut();
-  document.body.className = 'camp';
-  Snd.music('camp');
-  camp();
-  $('#camp').scrollTop = 0;
-  if (G.offer) blessing();
-}
-function camp() {
-  LS.auto(G);
-  save();
-  const root = $('#camp'),
-    y = root.scrollTop,
-    l = LS.level(G),
-    F = FLOORS[G.floor],
-    a = LS.NEED[l],
-    b = LS.NEED[l + 1];
-  root.innerHTML = '';
-  const w = el('<div class="wrap"></div>');
-  root.append(w);
-  const top = el(`<header class="top"><h1><small>Floor ${G.floor} · ${esc(F.time)}</small>${esc(F.name)}</h1><div class="pill g">${G.gold} gold</div></header>`);
-  top.prepend(button('☰', menu, 'ham'));
-  top.firstChild.setAttribute('aria-label', 'Menu');
-  w.append(top);
-  w.append(el(`<div class="lv"><b>Party level ${l}</b><i><u style="width:${b ? clamp(((G.xp - a) / (b - a)) * 100, 0, 100) : 100}%"></u></i><span>${b ? `${G.xp - a} / ${b - a}` : 'as high as it goes for now'}</span></div>`));
-  if (G.top > 1) {
-    const f = el('<div class="floors"></div>');
-    for (let i = 1; i <= G.top; i++)
-      f.append(
-        button(String(i), () => {
-          G.floor = i;
-          camp();
-        }, (i === G.floor ? 'on' : '') + (G.full.includes(i) ? ' full' : G.cleared.includes(i) ? ' done' : '')),
-      );
-    w.append(f);
-  }
-  const chat = Words.camp(G.floor);
-  if (chat.length) {
-    const d = el('<section class="fire"></section>');
-    chat.forEach(([job, s]) => {
-      const p = el(`<p><span><b>${name(job)}</b>${esc(s)}</span></p>`);
-      p.prepend(still(job, { scale: 2, dir: 7.6, crop: [0.24, 0.24, 0.52, 0.52] }));
-      d.append(p);
-    });
-    w.append(d);
-  }
-  scoutCard(w);
-  const best = LS.bestBuy(G),
-    tabs = el('<nav class="tabs"></nav>');
-  [['party', 'Party'], ['shop', 'Mr. Rips’s shop'], ['plan', 'Plan']].forEach(([k, t]) =>
-    tabs.append(
-      button(t + (k === 'shop' && best ? '<span class="dot"></span>' : ''), () => {
-        tab = k;
-        camp();
-      }, tab === k ? 'on' : ''),
-    ),
-  );
-  w.append(tabs);
-  ({ party, shop, plan })[tab](w);
-  w.append(button(`Climb to floor ${G.floor}<small>${esc(F.name)}</small>`, () => climb(G.floor), 'climb'));
-  root.scrollTop = y;
-}
-function menu() {
-  const c = card('<h2>Menu</h2><div class="acts col"></div>', 'soft'),
-    a = c.querySelector('.acts');
-  a.append(button('Story', book), button('Songs', songs), button('Settings', settings), button('Start screen', title));
-  if (G.bless.length) c.insertBefore(el(`<div class="set"><b>Blessings</b>${G.bless.map((k) => `<p>${BLESS[k][0]}: ${BLESS[k][1]}</p>`).join('')}</div>`), a);
-  closeRow(c);
-}
-// Liam looks, Luka explains. And "are we ready?" is honest: it plays the floor a few times, on other layouts
-let ready = {};
-function scoutCard(w) {
-  const s = LS.scout(G),
-    d = el(`<section class="scout"><div class="talk"><span class="who"></span><div><p><b>Liam:</b> “${esc(s.liam)}”</p><p><b>Luka:</b> “${esc(s.luka)}”</p></div></div><p class="spec">${esc(s.special)}</p><div class="mons"></div><div class="rdy"><b>Are we ready?</b> <span></span></div></section>`);
-  d.querySelector('.who').append(still('bell', { scale: 2, dir: 7.6, crop: [0.24, 0.24, 0.52, 0.52] }), still('dancer', { scale: 2, dir: 0.4, crop: [0.24, 0.24, 0.52, 0.52] }));
-  s.mons.forEach((m) => {
-    const b = button(`<span>${esc(m.name)}</span>${m.good ? `<em>${m.good} ▲</em>` : ''}`, () => {
-      const c = card(`<div class="mon"><h2>${esc(m.name)}</h2></div><p>${esc(m.text)}.</p>${m.good ? `<p><b class="up">▲ ${m.good}</b> hits it 30% harder.</p>` : ''}${m.bad ? `<p><b class="dn">▼ ${m.bad}</b> hits it 30% softer.</p>` : ''}`, 'soft');
-      c.querySelector('.mon').prepend(mface(m.k, 96));
-      closeRow(c);
-    });
-    b.prepend(mface(m.k, 44));
-    d.querySelector('.mons').append(b);
-  });
-  w.append(d);
-  const key = JSON.stringify([G.floor, LS.level(G), G.heroes, G.orders, G.pocket, G.bless]),
-    out = d.querySelector('.rdy span'),
-    draw = (v) => {
-      const [t, say] = LS.feeling(v);
-      out.innerHTML = `<b class="r${v > 0.86 ? 3 : v > 0.6 ? 2 : v > 0.3 ? 1 : 0}">${t}</b> ${say}`;
-    };
-  if (ready[key] !== undefined) return draw(ready[key]);
-  out.textContent = 'Luka is thinking…';
-  const me = ++sig;
-  let i = 0,
-    sum = 0;
-  const step = () => {
-    if (me !== sig || phase !== 'camp') return;
-    sum += LS.practice(G, i++);
-    if (i < 5) setTimeout(step, 30);
-    else draw((ready[key] = sum / i));
-  };
-  setTimeout(step, 250);
-}
-function party(w) {
-  const any = G.heroes.some((h) => Object.values(h.lock).some(Boolean)) || G.pocketLock,
-    bar = el(`<div class="autobar"><span><b>Auto</b> ${G.auto ? 'sets everyone up for each floor. Change anything you like, and it stays.' : 'is off. Everything stays how you set it.'}</span></div>`);
-  bar.append(
-    button(G.auto ? 'On' : 'Off', () => {
-      G.auto = !G.auto;
-      camp();
-    }, 'btn ' + (G.auto ? 'dark' : '')),
-  );
-  if (any && G.auto)
-    bar.append(
-      button('Reset to Auto', () => {
-        G.heroes.forEach((h) => (h.lock = {}));
-        G.pocketLock = false;
-        camp();
-      }, 'btn'),
-    );
-  w.append(bar);
-  const l = LS.level(G);
-  G.heroes.forEach((h) => {
-    const H = HEROES[h.job],
-      st = LS.Run.prototype.hero.call({ unit: (o) => o, lvl: l, bless: Object.fromEntries(G.bless.map((k) => [k, 1])) }, h, 0, 0, 0),
-      d = el(`<article class="hero"><div class="face"></div><div class="info"><h3>${H.name} <small>${H.role}</small></h3><p>${st.max} health · ${round(st.atk)} attack</p></div><div class="sks"></div><div class="gear"></div></article>`);
-    d.querySelector('.face').append(bust(h));
-    d.querySelector('.face').onclick = () => heroCard(h);
-    const sk = d.querySelector('.sks');
-    H.skills.forEach((k) => {
-      const on = h.on.includes(k),
-        at = LS.opensAt(h.job, k),
-        lock = l < at,
-        b = button(`<span>${SKILLS[k][0]}</span>${lock ? `<em>level ${at}</em>` : ''}`, () => skillCard(h, k), 'skb' + (on ? ' on' : '') + (lock ? ' lock' : ''));
-      b.prepend(skico(k));
-      sk.append(b);
-    });
-    if (l >= LS.MAXLVL) {
-      const p = button(`<span>Path: ${h.path ? H.paths[h.path][0] : 'choose'}</span>`, () => pathCard(h), 'skb path');
-      sk.append(p);
-    }
-    const g = d.querySelector('.gear');
-    LS.SLOTS.forEach((s) => {
-      const k = h.gear[s],
-        better = G.stash.some((q) => slotOf(q) === s && ['up', 'new'].includes(LS.worth(h, q))),
-        b = button(`<span>${k ? GEAR[k][0] : { weapon: 'No weapon', armor: 'No armour', charm: 'No charm' }[s]}</span>`, () => gearCard(h, s), 'slot' + (k ? ' t' + GEAR[k][5] : ' empty') + (better ? ' better' : ''));
-      b.prepend(ico(k));
-      g.append(b);
-    });
-    w.append(d);
-  });
-}
-function heroCard(h) {
-  const H = HEROES[h.job],
-    c = card(`<div class="mon"><h2>${H.name}<small>${H.role}</small></h2></div><p>${H.blurb}</p><div class="set"><b>Big move: ${BIG[h.job][0]}</b><p>${BIG[h.job][1]}. It charges as ${H.name} fights, and goes off by itself.</p></div>`, 'soft');
-  c.querySelector('.mon').prepend(still(h.job, { scale: 2, dir: 7.6, swap: swapOf(h.gear) }, 'width:110px'));
-  closeRow(c);
-}
-// tap any skill: what it does, when it opens, and a clear way to put it on
-function skillCard(h, k) {
-  const l = LS.level(G),
-    at = LS.opensAt(h.job, k),
-    on = h.on.includes(k),
-    room = h.on.length < LS.slotsAt(l),
-    c = card(`<div class="mon sm"><h2>${SKILLS[k][0]}<small>${name(h.job)}</small></h2></div><p>${SKILLS[k][1]}.</p>`, 'soft');
-  c.querySelector('.mon').prepend(skico(k));
-  if (l < at) c.append(el(`<div class="note">Opens when the party reaches <b>level ${at}</b>. You are level ${l}.</div>`));
-  else if (on) c.append(el(`<div class="note good">${name(h.job)} is using this. To change it, tap the skill you want instead.</div>`));
-  else {
-    if (!room) c.append(el(`<div class="note">${name(h.job)} can use ${LS.slotsAt(l)} skills at once${l < 6 ? ' (3 from level 6)' : ''}. Which one should it replace?</div>`));
-    const a = el('<div class="acts col"></div>');
-    (room ? [null] : h.on).forEach((q) =>
-      a.append(
-        button(q ? `Instead of <b>${SKILLS[q][0]}</b><small>${SKILLS[q][1]}</small>` : 'Use it', () => {
-          LS.setSkill(G, h, k, q);
-          shut();
-          camp();
-        }, q ? '' : 'go'),
-      ),
-    );
-    c.append(a);
-  }
-  closeRow(c);
-}
-function pathCard(h) {
-  const c = card(`<h2>${name(h.job)}’s path</h2><p>You can change it whenever you like.</p><div class="acts col"></div>`, 'soft');
-  Object.entries(HEROES[h.job].paths).forEach(([p, [n, t]]) =>
-    c.querySelector('.acts').append(
-      button(`<b>${n}</b><small>${t}</small>`, () => {
-        LS.choosePath(G, h, p);
-        shut();
-        camp();
-      }, h.path === p ? 'go' : ''),
-    ),
-  );
-  closeRow(c);
-}
-function itemRow(k, text, btn) {
-  const d = el(`<div class="item t${GEAR[k][5]}"><span><b>${GEAR[k][0]}</b><em>${GEAR[k][3]}</em>${text ? `<i>${text}</i>` : ''}</span></div>`);
-  d.prepend(ico(k));
-  if (btn) d.append(btn);
-  return d;
-}
-function gearCard(h, s) {
-  const cur = h.gear[s],
-    c = card(`<h2>${name(h.job)}<small>${{ weapon: 'Weapon', armor: 'Armour', charm: 'Charm' }[s]}</small></h2>`, 'soft');
-  if (cur)
-    c.append(
-      itemRow(cur, 'Wearing now', button('Take off', () => {
-        LS.unequip(G, h, s);
-        shut();
-        camp();
-      }, 'btn')),
-    );
-  const list = [...new Set(G.stash.filter((k) => slotOf(k) === s && LS.useful(h.job, k)))];
-  list.sort((a, b) => GEAR[b][5] - GEAR[a][5]).forEach((k) =>
-    c.append(
-      itemRow(k, 'In your stash', button('Wear', () => {
-        LS.equip(G, h, k);
-        shut();
-        camp();
-      }, 'btn go')),
-    ),
-  );
-  G.shop.items.filter((k) => slotOf(k) === s && LS.worth(h, k)).forEach((k) => c.append(itemRow(k, `Mr. Rips sells it for ${LS.price(k)} gold`, buyBtn(k, h))));
-  if (!c.querySelector('.item')) c.append(el('<div class="note">Nothing here yet. Chests and Mr. Rips have some.</div>'));
-  closeRow(c);
-}
-function buyBtn(k, h) {
-  const p = LS.price(k),
-    b = button(G.gold >= p ? `Buy ${p}` : `${p} gold`, () => {
-      if (!LS.buy(G, k, h)) return;
-      if (h) h.lock[slotOf(k)] = 0;
-      sfx('coin');
-      shut();
-      camp();
-    }, 'btn go');
-  b.disabled = G.gold < p;
-  return b;
-}
-const RIPS = ['Everything must go! Mostly me.', 'No refunds. No questions. No, really, no questions.', 'I found this fairly. Fairly recently.', 'For you? Same price as everybody.', 'It fell off a floor. Not this one.'];
-function shop(w) {
-  w.append(el(`<div class="rips"><b>Mr. E. Rips</b><p>“${RIPS[(G.runs + G.top) % RIPS.length]}”</p></div>`));
-  if (!G.shop.items.length) w.append(el('<div class="note">Sold out. He brings new things each time you reach a new floor.</div>'));
-  G.shop.items.forEach((k) => {
-    const b = LS.bestFor(G, k),
-      row = itemRow(k, b ? `Best for ${name(b.h.job)}${b.w === 'up' ? `, better than the ${GEAR[b.h.gear[slotOf(k)]][0]}` : ''}` : 'Nobody needs this right now', buyBtn(k, b && b.h));
-    if (b) row.classList.add('hot');
-    w.append(row);
-  });
-  const sp = LS.spare(G);
-  if (sp.length) {
-    const v = sp.reduce((a, k) => a + LS.sellPrice(k), 0),
-      d = el(`<div class="autobar"><span><b>${sp.length} spare item${sp.length > 1 ? 's' : ''}</b> nobody needs: ${esc(sp.map((k) => GEAR[k][0]).join(', '))}</span></div>`);
-    d.append(
-      button(`Sell for ${v}`, () => {
-        sp.forEach((k) => LS.sell(G, k));
-        sfx('coin');
-        camp();
-      }, 'btn go'),
-    );
-    w.append(d);
-  }
-}
-function plan(w) {
-  const seg = (t, k, list) => {
-    const d = el(`<div class="block"><h3>${t}</h3><div class="seg"></div><p></p></div>`);
-    list.forEach(([v, n, text]) => {
-      d.querySelector('.seg').append(
-        button(n, () => {
-          G.orders[k] = v;
-          camp();
-        }, G.orders[k] === v ? 'on' : ''),
-      );
-      if (G.orders[k] === v) d.querySelector('p').textContent = text;
-    });
-    w.append(d);
-  };
-  seg('In a fight', 'fight', [['hold', 'Stay together', 'Everyone fights near the lantern. Safer.'], ['charge', 'Charge in', 'Everyone runs at the monsters. Good against things that shoot.']]);
-  seg('On the way', 'mood', [['brave', 'Brave', 'The party walks right through and fights what it meets.'], ['careful', 'Careful', 'The party sneaks around sleeping monsters when it can.']]);
-  const d = el('<div class="block"><h3>In Joma’s pocket</h3><p>One thing for each floor. You only pay if it gets used.</p><div class="pock"></div></div>');
-  Object.entries(SUPPLY).forEach(([k, [n, p, t]]) => {
-    const b = button(`<span><b>${n}</b> <i>${p} gold</i><em>${t}</em></span>`, () => {
-      G.pocket = k;
-      G.pocketLock = true;
-      camp();
-    }, G.pocket === k ? 'on' : '');
-    b.prepend(ico(k === 'rope' ? 'boots' : k === 'flare' ? 'ember' : k));
-    d.querySelector('.pock').append(b);
-  });
-  w.append(d);
-}
-function blessing() {
-  const c = card('<h2>The lantern has a gift</h2><p>Pick one. It stays with you up to floor 10.</p><div class="bless"></div>');
-  G.offer.forEach((k) => {
-    const b = button(`<b>${BLESS[k][0]}</b><small>${BLESS[k][1]}</small>`, () => {
-      LS.takeBless(G, k);
-      sfx('gift');
-      shut();
-      camp();
-    });
-    b.prepend(skico(BICO[k]));
-    c.querySelector('.bless').append(b);
-  });
-}
-
 /* ---------- a climb ---------- */
 const uc = { yaw: 0.6, pitch: 0.76, dist: 15.5 }; // where the player left the camera
 let mapBig = false,
@@ -669,7 +391,8 @@ function hud() {
 }
 
 /* ---------- the party strip: health, big move, and every skill with its cooldown ---------- */
-const TIMED = { toll: 7, step: 4, ward: 6, flare: 8, shove: 5, revive: 1 };
+const TIMED = { toll: 7, step: 4, ward: 6, flare: 8, shove: 5, revive: 1 },
+  waits = (u, k) => !!TIMED[k] || !!(u.full && u.full[k]);
 function partyStrip() {
   const p = $('#party');
   p.innerHTML = '';
@@ -678,8 +401,9 @@ function partyStrip() {
       d = el(`<button data-id="${u.id}" aria-label="${u.name}"><div class="pic"><b></b></div><div class="hp"><i></i><u></u></div><div class="bg"><i></i></div><div class="cds"></div></button>`);
     d.querySelector('.pic').prepend(bust(h));
     d.querySelector('.pic b').textContent = u.name;
+    if (h.on.length > 3) d.querySelector('.cds').classList.add('many');
     h.on.forEach((k) => {
-      const s = el(`<span data-k="${k}" class="${TIMED[k] ? '' : 'pas'}"><i></i></span>`);
+      const s = el(`<span data-k="${k}"><i></i></span>`);
       s.prepend(skico(k));
       d.querySelector('.cds').append(s);
     });
@@ -710,7 +434,7 @@ function partyBars() {
         left = max(0, (u.cool[k] || 0) - B.t),
         full = (u.full && u.full[k]) || TIMED[k] || 1;
       s.firstElementChild.nextSibling.style.height = k === 'revive' && left ? '100%' : min(100, (left / full) * 100) + '%';
-      s.classList.toggle('ok', !!TIMED[k] && !left);
+      s.classList.toggle('ok', waits(u, k) && !left);
     });
   });
 }
@@ -919,10 +643,54 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- close-ups: the camera flies in when somebody does their big move ---------- */
-const FOE_SHOT = {
-  lights: ['The Snuffer', 'Lights out', 'Stay near the lantern!'],
-  call: ['The Snuffer', 'Moths, please'],
-};
+// who each boss is, in a few words, for the first time it looks at the party
+const BOSS_IS = {
+    queen: 'She keeps hatching',
+    keeper: 'He puts out lights',
+    cook: 'Everything tastes better alone',
+    hedge: 'It collects people',
+    worm: 'It ate the ending',
+    hush: 'It likes it quiet',
+    better: 'Nobody argues, nobody snores',
+    statue: 'It is guarding somebody’s sleep',
+    grin: 'It has Jon’s smile',
+    welcome: 'Why don’t you stay?',
+    marigold: 'She only wanted one more hour',
+    night: 'Everybody she ever kept',
+  },
+  // what to do about a boss's move, shown under its name
+  HELP = {
+    'Long hook': 'It pulls in whoever stands far away',
+    'Still hungry': 'It eats from the others. Hurry!',
+    Stir: 'Stand right next to it, or far away',
+    'Order up': 'It calls for more hands',
+    'Not enough': 'It hits everybody',
+    Fold: 'The walls are moving',
+    'Hold on': 'Free whoever it is holding',
+    'Return post': 'Don’t shoot at it now',
+    'Read this': 'Papercuts, for everyone',
+    'Eat your words': 'It takes a skill away for a while',
+    Hardback: 'It’s closed. Wait for it to open',
+    'Quiet study': 'Shushers on the way',
+    Hush: 'No big moves until it passes',
+    'Take your voice': 'Somebody can’t use their skills',
+    'Good morning': 'Out of its way!',
+    'Five more minutes': 'It’s healing. Ring the bell!',
+    'Everybody dance': 'Nobody can help it',
+    'Hall of posters': 'Only one of them is real',
+    'You never visit': 'It gets sadder, and stronger',
+    'Sit down': 'Get them out of that chair!',
+    'Seconds?': 'So cosy...',
+    'I promised': 'She isn’t even angry',
+    'Mind the ladder': 'She pushes everyone back',
+    Relight: 'Don’t stand too close',
+    'Everyone I kept': 'Three shadows',
+    'The Long Night': 'Here it comes',
+    Shh: 'No big moves until it passes',
+    'This one could stay': 'A copy of one of us!',
+    'You like light so much': 'Get out of the circles',
+    'Aren’t you tired?': 'Somebody fell asleep',
+  };
 function wantShot(o) {
   if (opt.close === 'off') return cutIn(o, 1.5);
   if (shots.length < 2) shots.push(o);
@@ -932,7 +700,7 @@ function cutIn(o, d) {
   c.innerHTML = '';
   c.className = o.foe ? 'foe' : '';
   const h = !o.foe && G.heroes.find((q) => q.job === o.type);
-  c.append(h ? still(o.type, { scale: 3, dir: 7.7, anim: o.type === 'warden' || o.type === 'dancer' ? 'atk' : 'cast', t: 0.35, crop: [0.18, 0.12, 0.64, 0.64], swap: swapOf(h.gear) }) : still(artOf({ team: 1, type: o.type }), { scale: 3, dir: 7.7, anim: 'atk', t: 0.2 }));
+  c.append(h ? still(o.type, { scale: 3, dir: 7.7, anim: o.type === 'warden' || o.type === 'dancer' ? 'atk' : 'cast', t: 0.35, crop: [0.18, 0.12, 0.64, 0.64], swap: swapOf(h.gear) }) : still(o.art || artOf({ team: 1, type: o.type }), { scale: 3, dir: 7.7, anim: 'atk', t: 0.2 }, ALTS[o.type] ? 'filter:' + ALTS[o.type].css : ''));
   c.append(el(`<div><small>${esc(o.who)}</small><b>${esc(o.move)}</b></div>`));
   void c.offsetWidth;
   c.classList.add('on');
@@ -943,8 +711,8 @@ function shotStep(real) {
     const o = shots.shift(),
       u = B.u.find((q) => q.id === o.id);
     if (!u || (u.gone && o.foe)) return;
-    const quick = opt.close === 'short' || speed >= 4 || doneBig[o.type];
-    doneBig[o.type] = 1;
+    const quick = opt.close === 'short' || speed >= 4 || doneBig[o.type + (o.foe ? o.move : '')];
+    doneBig[o.type + (o.foe ? o.move : '')] = 1;
     shot = { ...o, u, t: 0, a: quick ? 0.55 : 0.95, b: quick ? 0.85 : 1.25 };
     shot.yaw = clearView(u);
     cutIn(o, shot.a + 0.2);
@@ -1056,9 +824,89 @@ function events() {
           (u.act = b.t), (u.actD = 0.45), (u.cast = e.c !== 'arrow');
           add({ k: 'shot', a: P3(u.px, u.py, 0.75), to: t, b: P3(e.x, e.y, 0.5), c: e.ice ? 'ice' : e.c, t: b.t, d: e.c === 'arrow' ? 0.4 : 0.5, arc: e.c === 'arrow' ? 0.4 : 0.6 });
         }
-        sfx(e.c === 'arrow' ? 'arrow' : e.c === 'fire' ? 'fire' : e.c === 'spit' ? 'spit' : 'heal');
+        sfx(e.c === 'arrow' || e.c === 'shield' ? 'arrow' : e.c === 'fire' ? 'fire' : e.c === 'spit' ? 'spit' : 'heal');
         break;
       }
+      // somebody small says what they are doing. A boss gets a close-up the first time, and its name in big letters after that
+      case 'tell':
+        num(e, e.name, '#ffc2b0', { z: 15, d: 1.5, up: 0.7 });
+        break;
+      case 'move': {
+        if (!u) break;
+        if (!MON[u.type].big || doneBig['mv' + e.name]) {
+          if (MON[u.type].big) banner(e.name, HELP[e.name] || '', 1.7);
+          else num(e, e.name, '#ffc2b0', { z: 16, d: 1.5, up: 0.7 });
+        } else {
+          doneBig['mv' + e.name] = 1;
+          wantShot({ id: u.id, type: u.type, art: artOf(u), foe: 1, who: HELP[e.name] || u.name, move: e.name, x: u.px, y: u.py });
+        }
+        sfx('boss');
+        break;
+      }
+      // a circle on the ground: be somewhere else when it fills up
+      case 'warn':
+        add({ k: 'zone', x: e.x, y: e.y, r: e.r, r0: e.r0 || 0, u, t: b.t, d: e.d, c: e.c === 'prism' ? [0.7, 0.8, 1] : [1, 0.3, 0.2] });
+        break;
+      case 'lane':
+        add({ k: 'lane', hor: e.hor, c: e.c, m: e.m, w: e.w, t: b.t, d: e.d });
+        break;
+      case 'drop':
+        dust(e.x, e.y, 14, 0.6);
+        add({ k: 'ring', x: e.x, y: e.y, r: 1, c: [1, 0.85, 0.7, 1], t: b.t, d: 0.35 });
+        sfx('slam');
+        break;
+      case 'sweep':
+        for (let i = 0; i < 4; i++) add({ k: 'ring', x: e.x, y: e.y, r: 3 + i * 2, c: [1, 0.9, 0.6, 1], t: b.t + i * (e.d / 4), d: 0.7 });
+        sfx('slam');
+        break;
+      case 'shield':
+        if (u) add({ k: 'shell', u, t: b.t, d: e.d });
+        sfx('clang');
+        break;
+      case 'prize':
+        V.burst(50, ...P3(e.x, e.y, 0.4), { c: [[1, 0.85, 0.35], [1, 1, 0.8], [0.8, 0.7, 1]], add: 1, v: 1.3, up: 3, g: 2.4, s: 0.1, l: 1.3 });
+        glow(e.x, e.y, 4.5, [1.4, 1.1, 0.6], 1.3, 1.6);
+        banner(GEAR[e.item.gear][0], RARE[GEAR[e.item.gear][6]] + '!', 2.6);
+        sfx('gift');
+        break;
+      case 'named':
+        banner(e.name, 'is gone, and left something behind', 1.8);
+        sfx('gift');
+        break;
+      case 'gust':
+        gustNow = { a: e.a, until: clock + e.d };
+        sfx('swing');
+        break;
+      case 'sneeze':
+        banner('Achoo!', 'Everybody jumps', 1.2);
+        sfx('poof');
+        break;
+      case 'chime':
+        banner('Bong', 'Everyone stops, monsters too', 1.4);
+        sfx('gong');
+        break;
+      case 'cheer':
+        V.burst(26, ...P3(B.bearer ? B.bearer.px : 0, B.bearer ? B.bearer.py : 0, 1.8), { c: [[1, 0.5, 0.6], [1, 0.9, 0.4], [0.5, 0.8, 1]], v: 1.8, up: 2.4, g: 2, s: 0.09, l: 1.3, r: 2 });
+        sfx('gift');
+        break;
+      case 'forget':
+        num(b.bearer ? { x: b.bearer.px, y: b.bearer.py } : { x: 0, y: 0 }, 'What were we doing?', '#d9ccff', { d: 1.6, z: 15, up: 0.8 });
+        break;
+      case 'eaten':
+        num(e, 'It ate the treasure!', '#ff9d8f', { d: 1.8, z: 16 });
+        break;
+      case 'minutes':
+        banner('Five more minutes', 'Time stops, and everybody gets up', 2.4);
+        sfx('gong');
+        break;
+      case 'home':
+        num(e, 'Went home', '#d9f0ff', { d: 1.6, z: 15 });
+        sfx('gift');
+        break;
+      case 'peck':
+        num(e, 'Peck!', '#fff3a0', { z: 14 });
+        sfx('bonk');
+        break;
       case 'cast':
         if (u) (u.act = b.t), (u.actD = 0.5), (u.cast = 1);
         break;
@@ -1191,9 +1039,9 @@ function events() {
         break;
       case 'wake':
         if (u) num({ x: u.px, y: u.py }, '!', '#ffde59', { z: 22, d: 0.7, up: 0.4 });
-        if (u && (u.type === 'keeper' || u.type === 'queen') && !u.shown) {
-          u.shown = 1;
-          wantShot({ id: u.id, type: u.type, foe: 1, who: u.type === 'keeper' ? 'He puts out lights' : 'She keeps hatching', move: u.name, x: u.px, y: u.py });
+        if (u && BOSS_IS[u.type] && !doneBig['boss' + u.type]) {
+          doneBig['boss' + u.type] = 1;
+          wantShot({ id: u.id, type: u.type, art: artOf(u), foe: 1, who: BOSS_IS[u.type], move: MON[u.type].name, x: u.px, y: u.py });
         }
         break;
       case 'surface':
@@ -1218,9 +1066,9 @@ function events() {
       case 'lights':
       case 'call':
         sfx('snuff');
-        if (e.k === 'lights' || !doneBig.keeper2) {
-          if (e.k === 'call') doneBig.keeper2 = 1;
-          wantShot({ id: e.id, type: 'keeper', foe: 1, who: FOE_SHOT[e.k][0], move: FOE_SHOT[e.k][1], x: e.x, y: e.y });
+        if (u && !doneBig[e.k]) {
+          doneBig[e.k] = 1;
+          wantShot({ id: e.id, type: u.type, art: artOf(u), foe: 1, who: e.k === 'lights' ? 'Stay near the lantern!' : u.name, move: e.k === 'lights' ? 'Lights out' : 'Moths, please', x: e.x, y: e.y });
         }
         if (e.k === 'lights') banner('Lights out', 'Stay near the lantern', 2);
         break;
@@ -1311,7 +1159,7 @@ function unitView(u, T, dt, q) {
   v.yaw += dy * (1 - Math.exp(-(star0 ? 0.017 : dt) * 11));
   v.x = x;
   v.y = y;
-  if (v.a < 0.02 || (u.under && !hero)) return null;
+  if (v.a < 0.02 || ((u.under || u.veil) && !hero)) return null;
   const sp = hypot(u.vx, u.vy);
   let lift = 0,
     anim = 'idle',
@@ -1345,7 +1193,12 @@ function unitView(u, T, dt, q) {
     t = 0.6;
   }
   if (u.jump) lift += sin(clamp((T - u.jump.t) / u.jump.d, 0, 1) * PI) * 0.4;
-  if (u.type === 'moth') lift += 0.45 + sin(clock * 3 + u.id) * 0.08;
+  const M = hero ? null : MON[u.type];
+  if (M && M.fly) lift += 0.45 + sin(clock * 3 + u.id) * 0.08;
+  if (u.grab && !u.out) (anim = 'hurt'), (t = 0.5), (lift += u.grab.how === 'lift' ? 0.7 + sin(clock * 2) * 0.05 : 0);
+  if (hero && u.zzz > T && !u.out) (anim = 'down'), (t = 0.999);
+  if (B.dance > T && !u.out && !u.gone && u.awake !== false) (v.yaw += dt * 5), (anim = hero ? 'win' : 'atk'), (t = (clock * 1.5 + u.id * 0.2) % 1);
+  if (u.ghost) a *= 0.6;
   if (u.type === 'mender') lift += 0.05 + sin(clock * 2 + 1) * 0.03;
   if (hero && u.out) {
     // tired: sits down while the fight goes on, then shuffles along at the back
@@ -1383,7 +1236,13 @@ function unitView(u, T, dt, q) {
   }
   if (u.ice > T) (flash = 0.55), (u.tint = [0.7, 0.93, 1]);
   else if (u.dazz > T) (flash = max(flash, 0.25)), (u.tint = [1, 1, 0.7]);
+  else if (u.gold) (flash = max(flash, 0.35)), (u.tint = [1, 0.85, 0.3]);
+  else if (u.type === 'overdue' && u.awake) (flash = max(flash, min(0.45, (T - (u.wokeT || (u.wokeT = T))) * 0.02))), (u.tint = [1, 0.25, 0.15]);
+  else if (u.curl > T) (flash = max(flash, 0.35)), (u.tint = [0.45, 0.4, 0.55]);
   else u.tint = null;
+  // copies made of glass, and shadows made of night
+  const alt = u.team && ALTS[u.type];
+  if (alt && !(flash > alt.k)) (flash = alt.k), (u.tint = alt.c);
   if (u.wet > T && Math.random() < dt * 3) V.puff({ x: x + (Math.random() - 0.5) * 0.4, y: V.groundY(x, y) + 0.7, z: y, vy: -0.2, g: 3, c: [0.5, 0.8, 1], s: 0.05, l: 0.4 });
   if (u.burn > T && Math.random() < dt * 12) V.puff({ x: x + (Math.random() - 0.5) * 0.4, y: V.groundY(x, y) + 0.3 + Math.random() * 0.4, z: y, vy: 1, c: [1, 0.55, 0.2], add: 1, s: 0.09, l: 0.4 });
   const art = artOf(u),
@@ -1398,9 +1257,11 @@ function unitView(u, T, dt, q) {
       c = abs((x - shot.u.px) * dz - (y - shot.u.py) * dx);
     if (p > 0 && c < 1.3) a *= 0.12;
   }
-  return { type: art, x, y, Y: V.groundY(x, y), lift, yaw: v.yaw, anim, t, a, flash, flashC: u.tint || (u.team ? [1, 0.95, 0.85] : [1, 0.5, 0.45]), scale: u.type === 'keeper' ? 1.45 : u.type === 'queen' ? 1.25 : u.type === 'brute' ? 1.15 : u.egg ? 0.8 : 1, pal: V.pal(hero ? 'h' + u.type : 'm' + u.type, art, sw), fly: u.type === 'moth', dim: star ? 1 : 0.4 };
+  return { type: art, x, y, Y: V.groundY(x, y), lift, yaw: v.yaw, anim, t, a, flash, flashC: u.tint || (u.team ? [1, 0.95, 0.85] : [1, 0.5, 0.45]), scale: (SIZE[u.type] || 1) * (u.big1 || 1) * (u.egg && u.type !== 'echo' && u.type !== 'grin' ? 0.8 : 1), pal: V.pal(hero ? 'h' + u.type : 'm' + art, art, sw), fly: !!(M && M.fly), dim: star ? 1 : 0.4 };
 }
-const WARM = [1.35, 0.92, 0.5];
+const WARM = [1.35, 0.92, 0.5],
+  SIZE = { keeper: 1.45, queen: 1.25, brute: 1.15, cook: 1.45, hedge: 1.55, worm: 1.45, hush: 1.4, statue: 1.75, grin: 1.5, welcome: 1.25, marigold: 1.05, night: 1.9, echo: 1.25 };
+let gustNow = null;
 function lights() {
   const f = 1 + sin(clock * 9) * 0.025 + sin(clock * 23) * 0.02,
     // the lantern matters at night, and is only a small glow by day
@@ -1441,7 +1302,7 @@ function fxDraw(T) {
       if (f.to && !f.to.gone) f.b = P3(f.to.px, f.to.py, 0.5);
       const q = [0, 1, 2].map((i) => f.a[i] + (f.b[i] - f.a[i]) * p);
       q[1] += sin(p * PI) * f.arc;
-      const C2 = { arrow: [1, 0.95, 0.8], ice: [0.6, 0.9, 1], fire: [1, 0.66, 0.25], spit: [0.78, 0.95, 0.4], spark: [1, 0.96, 0.6] }[f.c] || [1, 1, 1];
+      const C2 = { arrow: [1, 0.95, 0.8], ice: [0.6, 0.9, 1], fire: [1, 0.66, 0.25], spit: [0.78, 0.95, 0.4], spark: [1, 0.96, 0.6], prism: [0.8, 0.75, 1], shield: [0.7, 0.85, 1] }[f.c] || [1, 1, 1];
       if (f.c === 'arrow' || f.c === 'ice') {
         const D = [0, 1, 2].map((i) => f.b[i] - f.a[i]),
           L = hypot(...D) || 1;
@@ -1453,6 +1314,21 @@ function fxDraw(T) {
     }
     if (f.k === 'ring') quads.push({ k: 1, p: P3(f.x, f.y, 0.08), r: 0.5 + f.r * p, c: f.c || [1, 0.9, 0.5, 1], t: p, flat: 1, g: 40 });
     if (f.k === 'warn' && f.u && !f.u.gone && f.u.wind) quads.push({ k: 0, p: P3(f.u.px + f.u.face[0], f.u.py + f.u.face[1], 0.07), r: 0.8 + p * 1.1, c: [1, 0.25, 0.15, 0.5 + p * 0.5], t: 0, flat: 1, g: 20 });
+    if (f.k === 'zone') {
+      if (f.u && f.u.gone) continue;
+      const Z = f.u ? [f.u.px, f.u.py] : [f.x, f.y];
+      // the edge stays, the inside fills up. A ring with a safe middle gets a second edge
+      quads.push({ k: 1, p: P3(...Z, 0.08), r: f.r, c: [...f.c, 1], t: 0.12, flat: 1, g: 40 });
+      quads.push({ k: 0, p: P3(...Z, 0.07), r: f.r * (0.35 + p * 0.75), c: [...f.c, 0.35 + p * 0.45], t: 0, flat: 1, g: 26 });
+      if (f.r0) quads.push({ k: 1, p: P3(...Z, 0.09), r: f.r0, c: [0.6, 1, 0.7, 1], t: 0.12, flat: 1, g: 40 });
+    }
+    if (f.k === 'lane')
+      for (let i = -9; i <= 9; i++) {
+        const X = f.hor ? f.m + i * 0.9 : f.c,
+          Y = f.hor ? f.c : f.m + i * 0.9;
+        quads.push({ k: 0, p: P3(X, Y, 0.07), r: 0.55 + f.w * 0.42, c: [1, 0.3, 0.2, (0.25 + p * 0.5) * (floor(p * 9 + i) % 2 ? 1 : 0.6)], t: 0, flat: 1, g: 20 });
+      }
+    if (f.k === 'shell' && !f.u.gone) quads.push({ k: 0, p: P3(f.u.px, f.u.py, 0.9), r: 1.5 * (SIZE[f.u.type] || 1), c: [0.6, 0.8, 1, 0.45], t: 0, g: 18 });
     if (f.k === 'hook') {
       const q = p < 0.7 ? p / 0.7 : 1,
         a = P3(f.a.px, f.a.py, 1.3),
@@ -1471,12 +1347,40 @@ function fxDraw(T) {
   // the way up glows once it has been seen
   if (B.stairsSeen) quads.push({ k: 3, p: P3(B.fl.stairs.x, B.fl.stairs.y, 3), r: 0.9, h: 3.4, up: 1, c: [1, 0.9, 0.55, 0.34 + sin(clock * 2) * 0.08], t: 0, g: 40 });
   if (B.key && B.key.seen && !B.key.taken) quads.push({ k: 0, p: P3(B.key.x, B.key.y, 0.6), r: 0.9, c: [1, 0.85, 0.4, 0.5], t: 0, g: 12 });
+  // Jon's little friend, a small light that flies ahead
+  (B.L || []).forEach((q) => q.friend && quads.push({ k: 0, p: P3(q.x, q.y, 1.3 + sin(clock * 3) * 0.15), r: 0.6, c: [1, 0.9, 0.5, 0.9], t: 0, g: 10 }));
+  B.posts.forEach((q) => B.known[B.K(clamp(round(q.x), 0, B.W - 1), clamp(round(q.y), 0, B.H - 1))] && extra.push(['lampPost', q.x, V.groundY(q.x, q.y), q.y, 0, 1, 0]));
+  B.u.forEach((u) => u.glow && !u.gone && B.seen(u) && quads.push({ k: 0, p: P3(u.px, u.py, 1.1), r: 1.3, c: [1, 0.75, 0.35, 0.6], t: 0, g: 12 }));
   // monsters burrowing make a moving lump
   B.u.forEach((u) => u.under && !u.gone && B.vis[B.K(u.x, u.y)] && V.puff({ x: u.px + (Math.random() - 0.5) * 0.5, y: V.groundY(u.px, u.py) + 0.05, z: u.py + (Math.random() - 0.5) * 0.5, vy: 0.9, g: 4, c: [0.55, 0.42, 0.3], s: 0.13, l: 0.4 }));
   return { quads, extra };
 }
+// rain, snow, confetti, letters: whatever this world lets fall
+const FALL = {};
+function weather(dt, w) {
+  const c = V.cam,
+    g = gustNow && clock < gustNow.until ? gustNow : null;
+  if (g)
+    for (let i = 0; i < 2; i++) {
+      const a = Math.random() * 6.28,
+        r = Math.random() * 8;
+      V.puff({ x: c.x + cos(a) * r, y: c.y + 0.3 + Math.random() * 2, z: c.z + sin(a) * r, vx: cos(g.a) * 9, vz: sin(g.a) * 9, vy: 0, g: 0, c: [1, 1, 1], a: 0.5, s: 0.05, l: 0.7, in: 1 });
+    }
+  if (!w.fall) return;
+  const [cols, v] = w.fall,
+    list = FALL[B ? B.f : 0] || (FALL[B ? B.f : 0] = [].concat(cols).map((q) => (typeof q === 'string' ? [1, 3, 5].map((i) => parseInt(q.slice(i, i + 2), 16) / 255) : q))),
+    fast = v > 4;
+  let n = dt * (fast ? 150 : 34);
+  for (n = floor(n) + (Math.random() < n % 1 ? 1 : 0); n > 0; n--) {
+    const a = Math.random() * 6.28,
+      r = Math.sqrt(Math.random()) * 12,
+      h = 3 + Math.random() * 3;
+    V.puff({ x: c.x + cos(a) * r, y: c.y + h, z: c.z + sin(a) * r, vx: 0.3 * (world.env.wind || 1), vy: -v, vz: 0.1, g: 0, drag: 0, c: list[floor(Math.random() * list.length)], a: 0.9, s: fast ? 0.045 : 0.075, l: h / v, in: 0.3 });
+  }
+}
 // small things in the air: pollen, fireflies, petals
 function air(dt) {
+  weather(dt, World.W[B.f]);
   const d = World.W[B.f].dust,
     c = V.cam;
   if (!d || Math.random() > dt * 9) return;
@@ -1513,9 +1417,9 @@ function overlay(T) {
   if (!shot || shot.t > shot.a)
     B.u.forEach((u) => {
       const v = vis[u.id];
-      if (!v || v.a < 0.5 || u.gone || u.out || u.hidden || u.under || (u.hp >= u.max && !u.shield)) return;
+      if (!v || v.a < 0.5 || u.gone || u.out || u.hidden || u.under || (u.hp >= u.max && !(u.shield && B.mode === 'fight'))) return;
       const big = u.team && MON[u.type].big,
-        q = V.project(v.x, V.groundY(v.x, v.y) + (big ? 2.4 : u.type === 'brute' ? 1.75 : u.type === 'dancer' ? 1.05 : 1.45), v.y),
+        q = V.project(v.x, V.groundY(v.x, v.y) + (big ? 1.65 * (SIZE[u.type] || 1) : u.type === 'brute' ? 1.75 : u.type === 'dancer' ? 1.05 : 1.45 * (u.big1 || 1) + (u.team && MON[u.type].fly ? 0.4 : 0)), v.y),
         w = big ? 74 : 26;
       hx.fillStyle = '#17122c';
       hx.fillRect(q.x - w / 2 - 1.5, q.y - 1.5, w + 3, big ? 9 : 6);
@@ -1525,7 +1429,17 @@ function overlay(T) {
         hx.fillStyle = '#9fe3ff';
         hx.fillRect(q.x - w / 2, q.y - 1, w * min(1, u.shield / u.max), 2);
       }
-      if (u.stun > B.t) word('✦', q.x + sin(clock * 6) * 9, q.y - 4, 11, '#ffe27a');
+      if (u.named) word(u.named, q.x, q.y - 6, 12, '#ffd35c');
+    });
+  // what is wrong with somebody, over their head
+  if (!shot || shot.t > shot.a)
+    B.u.forEach((u) => {
+      const v = vis[u.id];
+      if (!v || v.a < 0.5 || u.gone || u.out || u.hidden || u.under || u.veil || u.awake === false) return;
+      const w = u.zzz > B.t ? ['z z Z', '#cfe3ff'] : u.grab ? ['!', '#ff9d8f'] : u.stun > B.t ? ['✦', '#ffe27a'] : u.mute > B.t ? ['...', '#e6dcff'] : u.blind > B.t ? ['?', '#e6dcff'] : u.charm > B.t ? ['♥', '#ff9dc0'] : null;
+      if (!w) return;
+      const q = V.project(v.x, V.groundY(v.x, v.y) + (u.team && MON[u.type].big ? 1.65 * (SIZE[u.type] || 1) : u.type === 'dancer' ? 1.05 : 1.45), v.y);
+      word(w[0], q.x + sin(clock * 6) * 6, q.y - 8, 13, w[1]);
     });
   fx.forEach((f) => {
     if (f.k !== 'num') return;
@@ -1697,47 +1611,46 @@ function oops(e) {
 addEventListener('error', (e) => oops(e.error || e));
 
 /* ---------- the report ---------- */
-// the first time the Snuffer lets go of the door, they talk
-function talk(lines, done) {
-  let i = 0;
-  const o = $('#over'),
-    step = () => {
-      if (i >= lines.length) return shut(), done();
-      const [who, s] = lines[i++],
-        c = card(`<div class="say"><span><b>${who === 'wick' ? 'The Snuffer' : name(who)}</b>${esc(s)}</span></div><p class="nx">Tap to go on</p>`, 'low');
-      c.firstChild.prepend(still(who === 'wick' ? 'boss' : who, { scale: 2, dir: 7.6, crop: who === 'wick' ? [0.2, 0.05, 0.6, 0.6] : [0.24, 0.24, 0.52, 0.52] }));
-      const b = button('Skip', () => ((i = 1e9), step()), 'btn skip');
-      c.append(b);
-      o.onclick = () => (sfx('pick'), step());
-    };
-  step();
-}
 function report() {
-  if (B.f === TOP && B.done === 'won' && !G.told) {
-    G.told = 1;
-    save();
-    return talk(Words.END, report);
-  }
   $('#over').onclick = null;
-  const run = B,
-    before = LS.level(G),
-    res = LS.finish(G, run),
-    rep = LS.report(G, run, res),
+  const run = B;
+  // what they earned is counted and saved first. Whatever story follows can be skipped safely
+  if (!run.res) {
+    const before = LS.level(G),
+      res = LS.finish(G, run);
+    Object.assign(run, { before, res, rep: LS.report(G, run, res) });
+    save();
+  }
+  const { before, res, rep } = run,
     won = res.won,
     end = won && run.f === TOP,
-    now = LS.level(G);
-  save();
+    now = LS.level(G),
+    scene = won && (res.first ? Story.after[run.f] : '');
+  if (scene && !run.told) {
+    run.told = 1;
+    return film(scene, () => {
+      if (end) return credits();
+      B = run;
+      phase = 'run';
+      document.body.className = 'run';
+      show('run');
+      if (glOk) V.setWorld(world), fogNow(true);
+      Snd.music('cleared', true);
+      report();
+    });
+  }
   const opened = [];
-  if (now > before)
-    JOBS.forEach((j) => HEROES[j].skills.forEach((k, i) => SKILL_AT[i] > before && SKILL_AT[i] <= now && opened.push(k)));
+  if (now > before) G.heroes.forEach((h) => LS.skillsOf(h).forEach(([k, at]) => at > before && at <= now && opened.push(k)));
   const loot = [`<div><b>+${res.gold}</b>gold</div>`, `<div><b>+${res.xp}</b>experience</div>`, `<div><b>${run.st.mons}</b>chased off</div>`];
-  const c = card(`<h2>${esc(end ? 'The way to floor 11 is open' : rep.head)}</h2><div class="nums">${loot.join('')}</div>
-    ${now > before ? `<div class="note good"><b>Party level ${now}!</b> Everyone is stronger.${opened.length ? ` New skills: ${opened.map((k) => SKILLS[k][0]).join(', ')}.` : ''}${before < 6 && now >= 6 ? ' Everyone can use 3 skills now.' : ''}</div>` : ''}
+  if (res.embers) loot.push(`<div><b>+${res.embers}</b>embers</div>`);
+  const c = card(`<h2>${esc(end ? 'Good morning, everybody' : rep.head)}</h2><div class="nums">${loot.join('')}</div>
+    ${now > before ? `<div class="note good"><b>Party level ${now}!</b> Everyone is stronger.${opened.length ? ` New skills: ${opened.map((k) => SKILLS[k][0]).join(', ')}.` : ''}${LS.slotsAt(now) > LS.slotsAt(before) ? ` Everyone can use ${LS.slotsAt(now)} skills now.` : ''}${before < 10 && now >= 10 ? ' Everyone can choose a path now, at camp.' : ''}</div>` : ''}
     <div class="got"></div>
-    <ul>${rep.lines.map((l) => `<li>${esc(l)}</li>`).join('')}${!won ? '<li>What you found on this floor is lost, but the experience is kept.</li>' : ''}${res.goal ? `<li>${res.goal.ok ? '★' : '☆'} ${esc(res.goal.name)}${res.goal.prize ? ` <b>+${res.goal.prize} gold</b>` : ''}</li>` : ''}</ul>
+    <ul>${rep.lines.map((l) => `<li>${esc(l)}</li>`).join('')}${!won ? '<li>What you found on this floor is lost, but the experience is kept.</li>' : ''}${res.melted ? `<li>${res.melted} old thing${res.melted > 1 ? 's' : ''} went to Wick for <b>${res.meltedFor} embers</b>.</li>` : ''}${res.goal ? `<li>${res.goal.ok ? '★' : '☆'} ${esc(res.goal.name)}${res.goal.prize ? ` <b>+${res.goal.prize} gold</b>` : ''}</li>` : ''}</ul>
     ${rep.topTip && !won ? `<p>${esc(rep.topTip)}</p>` : ''}
     ${rep.tip ? `<div class="try"><span><b>Try this:</b> ${esc(rep.tip.t)}</span></div>` : ''}
-    ${end ? '<p>That’s everything built so far. The tower keeps going, all the way to 100. You can play any floor again from camp.</p>' : ''}
+    ${res.gift ? `<div class="note good"><b>${BLESS['w' + res.gift + 'a'][5]}</b> ${res.gift === 90 ? 'have' : 'has'} a gift for you at camp.</div>` : ''}
+    ${end ? '<p>That was the last floor. You can play any of the hundred again from camp.</p>' : ''}
     <div class="acts"></div>`);
   const cast = el('<div class="cast"></div>');
   G.heroes.forEach((h, i) => cast.append(still(h.job, { scale: 2, dir: i < 3 ? 0.5 : 7.5, anim: won ? 'win' : 'down', t: won ? 0.5 : 0.99, swap: swapOf(h.gear) })));
@@ -1755,7 +1668,7 @@ function report() {
     );
   if (won) {
     a.append(button('Camp', () => toCamp(), 'go'));
-    if (run.f < TOP && !G.offer) a.append(button(`Straight to floor ${run.f + 1}`, () => climb(run.f + 1)));
+    if (run.f < TOP && !G.offer && !LS.giftDue(G)) a.append(button(`Straight to floor ${run.f + 1}`, () => climb(run.f + 1)));
   } else a.append(button('Try again', () => climb(run.f), 'go'), button('Camp', () => toCamp()));
 }
 

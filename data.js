@@ -159,7 +159,7 @@
     ["A Normal Hat", "armor", "mender", "Hides the halo. Monsters never attack her first, and her first heal each fight is triple"],
     ["Overflowing Teacup", "charm", "mender", "Extra healing spills to whoever needs it most"],
     ["Unsent Letter", "charm", "mender", "When a friend sits down, everyone else is healed by 30%"],
-    ["Borrowed Star", "weapon", "mender", "Every heal drops a small star on an monster"],
+    ["Borrowed Star", "weapon", "mender", "Every heal drops a small star on a monster"],
     ["Instructions for Humans", "weapon", "mender", "Heals 40% more on friends who are eating, sleeping or arguing"],
   ];
   const ANCIENTS = [
@@ -178,7 +178,7 @@
     ["archer", "Leave Me Alone", ["The Pointed Remark", "Cloak With a Very High Collar", "No Entry Sign"], "+20% attack speed", "Monsters that come near Jasper are pushed away, and Jasper’s arrows never miss them"],
     ["lamp", "Party Clothes", ["Sparkler", "Coat of Too Many Colours", "Confetti"], "+20% fire size", "Every beaten monster goes off like a firework and hurts the others"],
     ["bell", "The Royal Outfit", ["Sceptre of Bossing", "Towel of State", "Medal for Being First"], "Bell skills come back 20% faster", "While Luka stands, nobody in the party can be stunned, scared or confused"],
-    ["dancer", "Bath Night", ["Rubber Duck", "Hooded Towel", "Bubbles"], "+20% dodge", "Bubbles float off Liam. A bubble that touches an monster lifts it up, helpless, for 2s"],
+    ["dancer", "Bath Night", ["Rubber Duck", "Hooded Towel", "Bubbles"], "+20% dodge", "Bubbles float off Liam. A bubble that touches a monster lifts it up, helpless, for 2s"],
     ["mender", "A Perfectly Ordinary Outfit", ["Ordinary Stick", "Ordinary Cardigan", "Ordinary Brooch"], "+20% healing", "Once a fight she forgets to pretend: for 5s the party can’t sit down"],
   ];
   const SET_FLOORS = {"warden": [13, 22, 33], "bell": [16, 27, 38], "dancer": [24, 36, 47], "lamp": [31, 44, 55], "archer": [42, 53, 64], "mender": [58, 67, 77]};
