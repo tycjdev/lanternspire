@@ -58,7 +58,7 @@ if (!isMainThread) {
     } else if (m.k === 'save') parentPort.postMessage({ Gs });
   });
 } else (async () => {
-  const from = +process.argv[2] || 11, to = +process.argv[3] || 100, file = process.env.SAVE || '../design/tune-state.json';
+  const from = +process.argv[2] || 11, to = +process.argv[3] || 100, file = process.env.SAVE || (fs.existsSync('../design') ? '../design/' : '') + 'tune-state.json';
   const start = (i) => { const G = LS.newGame(5000 + i); return G; };
   let st = from > 1 && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : null, games = st && st[from] || Array.from({ length: W * PER }, (_, i) => start(i));
   if (st && !st[from]) throw Error(`no saved games for floor ${from}, start from an earlier one`);
