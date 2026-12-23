@@ -412,9 +412,9 @@
   mon('stranger', 96, 'Last Stranger', 9, 2.4, 1.3, 0.42, 1, null, null, 'A lost climber who nearly made it. Uses two skills your own heroes know');
   // the bosses. The first one is in tower.js
   const boss = (key, name, hp, atk, cd, mv, range, weak, tough, text, o = {}) => (MON[key] = { name, art: key, hp, atk, cd, mv, range, cost: 30, xp: 150, big: 1, boss: 1, weak, tough, text, ...o });
-  boss('cook', 'The Empty Cook', 3000, 30, 2, 0.75, 1.6, 'quick', 'fire', 'Swings a ladle as big as a tree, throws pots that explode, and eats beaten monsters to heal');
+  boss('cook', 'The Empty Cook', 3000, 30, 2, 0.75, 1.6, 'quick', 'fire', 'Swings a ladle as big as a tree, throws hot pots, and stops to eat, which heals it');
   boss('hedge', 'The Hedge That Would Not Let Go', 3200, 26, 1.9, 2.6, 5, 'fire', 'arrow', 'Splits the party in two, holds heroes in its vines, and sends arrows and spells back');
-  boss('worm', 'The Bookworm', 3000, 30, 1.8, 0.6, 1.4, 'quick', 'bell', 'Bites a skill right out of a hero. Curls up hard, but only from the front');
+  boss('worm', 'The Bookworm', 3000, 30, 1.8, 0.6, 1.4, 'quick', 'bell', 'Bites a skill right out of a hero. Curls up hard, but only from the front, and tells everybody to be quiet');
   boss('hush', 'The Hush', 3000, 27, 1.7, 0.6, 3, 'bell', 'light', 'Takes the sound away: no big moves, no healing for one hero, and it gets colder and colder');
   boss('better', 'The Better Six', 620, 17, 1.4, 0.45, 1, null, null, 'Perfect copies of all six heroes. They never miss, and they never help each other');
   boss('statue', 'The Sleeping Guardian', 3200, 30, 2, 0.8, 1.6, 'bell', 'light', 'Sends a wall of light across the valley. Falls asleep to heal, until something loud wakes it');
@@ -531,16 +531,16 @@
 98|The Attic Stair|Bare wood|dark cold|4x3 key traps:7|It’s there.|It’s just stairs. It’s right behind the wall. Nobody say anything.|up the last stairs`;
   // the ten bosses that come after the Snuffer, on ground made by hand
   const BOSSES = {
-    20: ['The Empty Pot', 'Inside a pan', 'cook', 'The Empty Cook stirs nothing, and eats what you leave behind. Beat the small ones first.', 'Big spoon. Hungry.', 'It’s a giant pan, and there’s a giant cook, and he’s really hungry. Not in a Joma way.', 'under the lid', { boiler: 1, fork: 3 }],
-    30: ['The Folding Maze', 'Sunset', 'hedge', 'The Hedge splits the party in two and sends every shot back to whoever fired it.', 'Bush. Hugs. No.', 'The hedge doesn’t let go of people. It’s holding a letter really tight.', 'through the hedge', { paper: 3, origami: 1 }],
-    40: ['The Last Chapter', 'Lamplight', 'worm', 'The Bookworm eats one skill at a time. It’s hard as a book cover, but only from the front.', 'Long. Chomp.', 'A worm as big as a street, and it eats WORDS. Jasper, you’ll be fine without some.', 'on the last page', { shush: 2, blot: 2 }],
-    50: ['The White Silence', 'No sound', 'hush', 'The Hush takes the sound away. Don’t wait for big moves. The bell is the one thing it can’t take.', '...', 'I shouted and nothing came out. My bell still works though. My bell ALWAYS works.', 'behind the silence', { muffle: 2, icicle: 1 }],
-    60: ['The Great Mirror', 'Reflected', 'better', 'Six perfect copies of you. They never miss. They never help each other either.', 'Me! Not me.', 'It’s US. But better. They don’t even share.', 'through the mirror', { shard: 2 }],
-    70: ['The Unmade Bed', 'Endless sunrise', 'statue', 'Its light crosses the whole valley. When it naps it heals, so be loud.', 'Shiny lady. Shh.', 'It’s a statue of Lukrecia, and it’s ENORMOUS, and it’s asleep. Lukrecia says that’s a coincidence.', 'under the pillow', { yawner: 2, star: 1 }],
-    80: ['The Big Smile', 'Grinning moon', 'grin', 'The Grin gets stronger when somebody pretends to be fine.', 'Bad Jon.', 'It’s got Jon’s smile. Just the smile. I don’t like it.', 'behind the curtain', { balloon: 2, floss: 1 }],
-    90: ['Their Own Kitchen', 'Home', 'welcome', 'The house wants everybody to stay. Keep moving, and pull your friends out of the chairs.', 'Mama? No.', 'It’s our kitchen. It’s our actual kitchen. ...Why hasn’t it got a clock?', 'out of the back door', { neighbor: 1, cat: 2 }],
-    99: ['The Top Room', 'A lit window', 'marigold', 'A very old woman is standing in front of a door. She isn’t a test.', 'Granny.', 'There’s an old lady with a lamp. She looks so tired. Do we have to?', 'behind her', {}],
-    100: ['The Long Night', 'No sky', 'night', 'First its shadows, then the Night itself, and then the morning. Bring an answer for everything.', 'Hi, dark.', 'Everybody hold on to everybody. That’s the only rule left.', 'in the morning', {}],
+    20: ['The Empty Pot', 'Inside a pan', 'cook', 'The Empty Cook stirs nothing, throws hot pots, and stops to eat. The longer it takes, the more it heals.', 'Big spoon. Hungry.', 'It’s a giant pan, and there’s a giant cook, and he’s really hungry. Not in a Joma way.', 'under the lid'],
+    30: ['The Folding Maze', 'Sunset', 'hedge', 'The Hedge splits the party in two and sends every shot back to whoever fired it.', 'Bush. Hugs. No.', 'The hedge doesn’t let go of people. It’s holding a letter really tight.', 'through the hedge'],
+    40: ['The Last Chapter', 'Lamplight', 'worm', 'The Bookworm eats one skill at a time. It’s hard as a book cover, but only from the front.', 'Long. Chomp.', 'A worm as big as a street, and it eats WORDS. Jasper, you’ll be fine without some.', 'on the last page'],
+    50: ['The White Silence', 'No sound', 'hush', 'The Hush takes the sound away. Don’t wait for big moves. The bell is the one thing it can’t take.', '...', 'I shouted and nothing came out. My bell still works though. My bell ALWAYS works.', 'behind the silence'],
+    60: ['The Great Mirror', 'Reflected', 'better', 'Six perfect copies of you. They never miss. They never help each other either.', 'Me! Not me.', 'It’s US. But better. They don’t even share.', 'through the mirror'],
+    70: ['The Unmade Bed', 'Endless sunrise', 'statue', 'Its light crosses the whole valley. When it naps it heals, so be loud.', 'Shiny lady. Shh.', 'It’s a statue of Lukrecia, and it’s ENORMOUS, and it’s asleep. Lukrecia says that’s a coincidence.', 'under the pillow'],
+    80: ['The Big Smile', 'Grinning moon', 'grin', 'The Grin gets stronger when somebody pretends to be fine.', 'Bad Jon.', 'It’s got Jon’s smile. Just the smile. I don’t like it.', 'behind the curtain'],
+    90: ['Their Own Kitchen', 'Home', 'welcome', 'The house wants everybody to stay. Keep moving, and pull your friends out of the chairs.', 'Mama? No.', 'It’s our kitchen. It’s our actual kitchen. ...Why hasn’t it got a clock?', 'out of the back door'],
+    99: ['The Top Room', 'A lit window', 'marigold', 'A very old woman is standing in front of a door. She isn’t a test.', 'Granny.', 'There’s an old lady with a lamp. She looks so tired. Do we have to?', 'behind her'],
+    100: ['The Long Night', 'No sky', 'night', 'First its shadows, then the Night itself, and then the morning. Bring an answer for everything.', 'Hi, dark.', 'Everybody hold on to everybody. That’s the only rule left.', 'in the morning'],
   };
   // the sum of everything that has turned up so far. New monsters are the stars of their floors
   function monstersFor(f) {
@@ -599,8 +599,8 @@
     FLOORS[f] = F;
   });
   for (const f in BOSSES) {
-    const [name, time, b, special, liam, luka, find, mons] = BOSSES[f];
-    FLOORS[f] = { name, time, special, liam, luka, find, cols: 0, rows: 0, danger: f >= 99 ? 0 : 17, treasure: f >= 99 ? 0 : 6, mons, boss: b, rules: [], goal: GOALS[0] };
+    const [name, time, b, special, liam, luka, find] = BOSSES[f];
+    FLOORS[f] = { name, time, special, liam, luka, find, cols: 0, rows: 0, danger: 0, treasure: 0, mons: {}, boss: b, rules: [], goal: GOALS[0] };
   }
   FLOORS[10].boss = 'keeper';
   FLOORS.forEach((F) => F && (F.rules = F.rules || []));

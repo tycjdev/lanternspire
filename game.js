@@ -390,7 +390,7 @@ function hud() {
   if (!B) return;
   const L = B.left(),
     k = `<b>Floor ${B.f}</b> ${esc(FLOORS[B.f].name)}`;
-  $('#hud').innerHTML = `<div class="ttl">${k}</div><div class="cnt"><span title="Monsters left"><i class="im"></i>${L.mons}<small> left</small></span><span title="Chests opened"><i class="ic"></i>${L.allChests - L.chests}<small>/${L.allChests}</small></span><span title="Explored"><i class="ix"></i>${L.seen}<small>%</small></span><span title="Gold"><i class="ig"></i>${B.gold}</span></div>`;
+  $('#hud').innerHTML = `<div class="ttl">${k}</div><div class="cnt"><span title="Monsters left"><i class="im"></i>${L.mons}<small> left</small></span>${L.allChests ? `<span title="Chests opened"><i class="ic"></i>${L.allChests - L.chests}<small>/${L.allChests}</small></span>` : ''}<span title="Explored"><i class="ix"></i>${L.seen}<small>%</small></span><span title="Gold"><i class="ig"></i>${B.gold}</span></div>`;
   const g = B.goal,
     say = { explore: 'Exploring', chest: 'Going to a chest', key: 'Getting the key', door: 'Opening the gate', stairs: 'Heading for the way up', hunt: 'Hunting' };
   const t = B.done || intro > 0 ? '' : B.mode === 'fight' ? '' : B.restT ? 'Catching their breath' : g ? say[g.k] || '' : '';
@@ -674,17 +674,17 @@ const BOSS_IS = {
   // what to do about a boss's move, shown under its name
   HELP = {
     'Long hook': 'It pulls in whoever stands far away',
-    'Still hungry': 'It eats from the others. Hurry!',
+    'Still hungry': 'It’s getting faster. Hurry!',
     Stir: 'Stand right next to it, or far away',
-    'Order up': 'It calls for more hands',
-    'Not enough': 'It hits everybody',
+    'Order up': 'Hot pots! Step out of the circles',
+    'Not enough': 'It’s eating, and that heals it',
     Fold: 'The walls are moving',
     'Hold on': 'Free whoever it is holding',
     'Return post': 'Don’t shoot at it now',
     'Read this': 'Papercuts, for everyone',
     'Eat your words': 'It takes a skill away for a while',
     Hardback: 'It’s closed. Wait for it to open',
-    'Quiet study': 'Shushers on the way',
+    'Quiet study': 'The two closest can’t use skills for a moment',
     Hush: 'No big moves until it passes',
     'Take your voice': 'Somebody can’t use their skills',
     'Good morning': 'Out of its way!',
@@ -981,7 +981,7 @@ function events() {
       case 'chest':
         V.burst(e.rich ? 30 : 14, ...P3(e.x, e.y, 0.35), { c: [[1, 0.85, 0.35], [1, 1, 0.7]], add: 1, v: 0.7, up: 2.2, g: 2, s: 0.08, l: 0.9 });
         num(e, '+' + e.gold + ' gold', '#ffd35c', { d: 1.4 });
-        if (e.item) num(e, e.item.gear ? GEAR[e.item.gear][0] : e.item.gem + ' gold gem', '#bff0ff', { d: 2, up: 0.5 });
+        if (e.item) num(e, e.item.gear ? GEAR[e.item.gear][0] : e.item.ember ? e.item.ember + ' embers' : e.item.gem + ' gold gem', '#bff0ff', { d: 2, up: 0.5 });
         glow(e.x, e.y, 2.6, [1.3, 1, 0.5], 1, 0.9);
         sfx('coin');
         break;
@@ -1090,13 +1090,12 @@ function events() {
         num(e, 'Pinch', '#b7a6ff', { z: 20, d: 1.2 });
         break;
       case 'lights':
-      case 'call':
         sfx('snuff');
         if (u && !doneBig[e.k]) {
           doneBig[e.k] = 1;
-          wantShot({ id: e.id, type: u.type, art: artOf(u), foe: 1, who: e.k === 'lights' ? 'Stay near the lantern!' : u.name, move: e.k === 'lights' ? 'Lights out' : 'Moths, please', x: e.x, y: e.y });
+          wantShot({ id: e.id, type: u.type, art: artOf(u), foe: 1, who: 'Stay near the lantern!', move: 'Lights out', x: e.x, y: e.y });
         }
-        if (e.k === 'lights') banner('Lights out', 'Stay near the lantern', 2);
+        banner('Lights out', 'Stay near the lantern', 2);
         break;
       case 'hook': {
         const t = by(e.to);

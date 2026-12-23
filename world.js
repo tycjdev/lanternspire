@@ -808,7 +808,7 @@
         const d = far[I(x, y)];
         let v = w.bump ? (vn(x * 0.13, y * 0.13, S) - 0.5) * w.bump : 0;
         if (w.rise && d) v += min(d, 4) * w.rise * (0.55 + vn(x * 0.25, y * 0.25, S + 5) * 0.9);
-        if (fl.f === 10) v += max(0, 1 - hypot(x - fl.rooms[4].cx, y - fl.rooms[4].cy) / 22) * 2.2;
+        if (fl.f === 10) v += max(0, 1 - hypot(x - fl.rooms[fl.topRoom].cx, y - fl.rooms[fl.topRoom].cy) / 22) * 2.2;
         h[I(x, y)] = v;
       }
     const env = {
@@ -968,7 +968,7 @@
         }
       });
     if (w.lamps) {
-      const C = fl.rooms[4];
+      const C = fl.rooms[fl.topRoom];
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * 6.283 + 0.39,
           x = C.cx + cos(a) * 8.4,

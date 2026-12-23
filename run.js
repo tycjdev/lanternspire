@@ -1173,6 +1173,14 @@
           this.noBig = 0;
           this.foesAll().forEach((q) => (q.group === 0 || q.egg) && ((q.hp = 0), (q.gone = true), (q.goneT = this.t)));
           this.u.forEach((h) => (h.grab = null));
+          // whatever it was sitting on belongs to the party now, as much as three good chests
+          for (let i = 0; i < 3 && this.f < 99; i++) {
+            const L = lootRoll(this.r, this.f, 1, max(0, ...this.heroes().map((h) => h.m.gold || 0)), 0);
+            L.gold = round(L.gold * this.goldK);
+            this.gold += L.gold;
+            if (L.item) this.found.push(L.item);
+            this.pend(0.4 + i * 0.6, () => this.e('chest', { x: e.px + (i - 1) * 1.2, y: e.py + 0.6, gold: L.gold, item: L.item, rich: 1 }));
+          }
           this.e('unseal', {});
         }
         if (e.type === 'queen') this.st.queen = 1;
@@ -1791,20 +1799,6 @@
             return;
           }
           u.cool.hook = T0 + 1.5;
-        }
-        if (!(u.cool.call > T0)) {
-          u.cool.call = T0 + 15;
-          if (this.foesAll().filter((q) => q.type === 'moth').length < 4) {
-            for (let i = 0; i < 3; i++) {
-              const a = this.r() * 6.28,
-                b = this.mon('moth', u.px + Math.cos(a) * 4, u.py + Math.sin(a) * 4, 0);
-              b.awake = true;
-              b.egg = 1;
-              b.born = T0;
-              b.next = T0 + 0.8;
-            }
-            this.e('call', { id: u.id, x: u.px, y: u.py });
-          }
         }
       }
       const rank = (h) => man(u, h) + (h.m.hide ? 4 : 0) + (h.hideT > T0 ? 12 : 0) - (h.bait ? 6 : 0) + (h === u.old ? -0.8 : 0);

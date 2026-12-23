@@ -233,7 +233,7 @@
     brute: { name: 'Husk', art: 'brute', hp: 165, atk: 24, cd: 2.4, mv: 0.8, range: 1, front: 1, cost: 3.4, xp: 11, weak: 'heavy', tough: 'arrow', text: 'Slow, huge, and very tough from the front. Raises both arms before it smashes' },
     lidjaw: { name: 'Lidjaw', art: 'lidjaw', hp: 95, atk: 16, cd: 1.2, mv: 0.42, range: 1, mimic: 1, cost: 2.4, xp: 9, weak: 'fire', text: 'Looks like a chest. Bites whoever opens it' },
     queen: { name: 'Mother Mire', art: 'queen', hp: 560, atk: 18, cd: 2, mv: 1.1, range: 4, cost: 12, xp: 60, big: 1, weak: 'fire', text: 'Spits, and keeps hatching Biters' },
-    keeper: { name: 'The Snuffer', art: 'keeper', hp: 2600, atk: 34, cd: 1.9, mv: 0.7, range: 1, cost: 30, xp: 150, big: 1, weak: 'light', text: 'Pinches out the light, pulls in whoever is far from it, and calls moths' },
+    keeper: { name: 'The Snuffer', art: 'keeper', hp: 2600, atk: 34, cd: 1.9, mv: 0.7, range: 1, cost: 30, xp: 150, big: 1, weak: 'light', text: 'Pinches out the light, and pulls in whoever is far from it' },
   };
   const HIT = { warden: 'heavy', archer: 'arrow', lamp: 'fire', bell: 'bell', dancer: 'quick', mender: 'light' };
 
@@ -250,7 +250,7 @@
     { name: 'Windmill Fields', time: 'Golden evening', cols: 3, rows: 3, danger: 40, treasure: 9, mons: { brute: 3, biter: 2, spitter: 1 }, special: 'Sleeping Husks. They’re very tough from the front, and weak from behind.', liam: 'Moo.', luka: 'It’s not cows. It’s Husks. They’re asleep, so shhh.', find: 'inside the windmill', goal: ['back', 'Land 25 hits from behind'] },
     { name: 'Honey Canyon', time: 'Hot orange noon', cols: 3, rows: 3, danger: 52, treasure: 9, mons: { biter: 4, digger: 2 }, queen: 1, water: 0.35, special: 'Sticky honey slows everyone. Mother Mire nests by the way up and keeps hatching Biters.', liam: 'Sticky! Big mama.', luka: 'Honey everywhere, and a BIG mama monster. She’s sitting by the stairs.', find: 'behind Mother Mire’s nest', goal: ['queen', 'Beat Mother Mire'] },
     { name: 'The Windy Islands', time: 'Bright high sky', cols: 4, rows: 3, danger: 58, treasure: 11, mons: { biter: 3, spitter: 2, shade: 1, brute: 1, moth: 2 }, key: 1, traps: 6, open: 1, special: 'A gate, and the key is on another island. Everything lives here.', liam: 'Up up up. Whee.', luka: 'Islands in the SKY. With bridges. And a gate, so we need a key.', find: 'at the top of the wind tower', goal: ['down', 'Nobody sits down'] },
-    { name: 'The Door on the Hill', time: 'Midnight', cols: 0, rows: 0, danger: 20, treasure: 6, mons: { moth: 2, biter: 2, shade: 1 }, boss: 1, special: 'The Snuffer is holding a door shut. He puts out lights. Stay near the lantern.', liam: 'Old man. Sad.', luka: 'There’s a door with no house, and an old man holding it shut. Liam says he’s sad.', find: 'behind the Snuffer', goal: ['down', 'Nobody sits down'] },
+    { name: 'The Door on the Hill', time: 'Midnight', cols: 0, rows: 0, danger: 0, treasure: 0, mons: {}, boss: 1, special: 'The Snuffer is holding a door shut. He puts out lights. Stay near the lantern.', liam: 'Old man. Sad.', luka: 'There’s a door with no house, and an old man holding it shut. Liam says he’s sad.', find: 'behind the Snuffer', goal: ['down', 'Nobody sits down'] },
   ];
   const TOP = FLOORS.length - 1;
 
@@ -280,12 +280,13 @@
   function build(r, F, f) {
     let W, H, slots, edges, start, top;
     if (F.boss) {
+      // a boss is alone up there: a small clearing, one more on the way for the story, and then the big one
       W = 45;
-      H = 63;
-      slots = [[22, 55, 5.6], [8, 42, 5.4], [36, 42, 5.4], [22, 40, 6.2], [22, 14, 10.5]].map(([cx, cy, R], i) => ({ x: i, y: 0, i, cx, cy, R }));
-      edges = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 3], [3, 4]].map(([a, b]) => [slots[a], slots[b]]);
+      H = 56;
+      slots = [[22, 48, 5.6], [22, 34, 5.4], [22, 14, 10.5]].map(([cx, cy, R], i) => ({ x: i, y: 0, i, cx, cy, R }));
+      edges = [[0, 1], [1, 2]].map(([a, b]) => [slots[a], slots[b]]);
       start = slots[0];
-      top = slots[4];
+      top = slots[2];
     } else {
       const cols = F.cols,
         rows = F.rows;

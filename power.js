@@ -546,12 +546,16 @@
         }
         if (rdy(R, u, 'pots', 15, 9)) {
           R.show(u, 'Order up');
-          for (let i = 0; i < 2; i++) R.spawn('boiler', u.px + (i ? 3 : -3), u.py + 3, 0, { egg: 1, awake: 1 });
+          // two hot pots, right where two of them are standing
+          hs.slice().sort((a, b) => hyp(b, u) - hyp(a, u)).slice(0, 2).forEach((h, i) => {
+            const x = h.px, y = h.py, d = 1.3 + i * 0.5;
+            R.e('warn', { x, y, r: 2, d });
+            R.pend(d, () => u.gone || (R.e('slam', { x, y, r: 2 }), R.heroes().forEach((p) => hypot(p.px - x, p.py - y) < 2 && R.strike(u, p, 0.9))));
+          });
           return wait(R, u, 1);
         }
-        if (R.crumbs > 0 && rdy(R, u, 'eat', 9, 6)) {
-          R.crumbs = 0;
-          const v = Math.round(min(u.max - u.hp, u.max * 0.07));
+        if (u.hp < u.max * 0.9 && rdy(R, u, 'eat', 14, 8)) {
+          const v = Math.round(min(u.max - u.hp, u.max * 0.05));
           u.hp += v;
           R.show(u, 'Not enough');
           R.e('heal', { id: u.id, x: u.px, y: u.py, v });
@@ -592,7 +596,7 @@
           if (h) return R.show(u, 'Eat your words'), R.steal(h, u, 14), wait(R, u, 1);
         }
         if (rdy(R, u, 'curl', 14, 8)) return R.show(u, 'Hardback'), (u.curl = R.t + 5), R.e('shield', { id: u.id, d: 5 }), wait(R, u, 1.2);
-        if (rdy(R, u, 'study', 18, 6) && R.foesAll().filter((e) => e.type === 'shush').length < 3) return R.show(u, 'Quiet study'), R.spawn('shush', u.px + 3, u.py + 2, 0, { egg: 1, awake: 1 }), wait(R, u, 1);
+        if (rdy(R, u, 'study', 16, 6)) return R.show(u, 'Quiet study'), hs.slice().sort((a, b) => hyp(a, u) - hyp(b, u)).slice(0, 2).forEach((h) => R.cc(h, 'mute', 3)), wait(R, u, 1);
         return false;
       },
       inn(R, u, q, by, c) {
