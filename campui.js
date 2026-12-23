@@ -326,7 +326,7 @@ function shop(w) {
     row.classList.add(b ? 'hot' : 'meh');
     w.append(row);
   });
-  if (G.shop.order) {
+  if (G.shop.order && LS.orderFor(G)) {
     const p = LS.orderPrice(G),
       d = el('<div class="autobar"><span><b>Something from under the counter.</b> Always Rare, and stronger than anything on the shelf. He won’t say what it is.</span></div>'),
       go = button(`Buy ${p}`, () => {
@@ -334,15 +334,17 @@ function shop(w) {
         if (!o) return;
         sfx('gift');
         const c = card('<h2>From under the counter</h2>', 'soft');
-        const n = LS.useful(o.h.job, o.k);
         c.append(itemRow(o.k, `He says it’s for ${name(o.h.job)}`));
-        c.append(
-          button(n ? `Give it to ${name(o.h.job)}` : 'Thank you', () => {
-            if (n) LS.equip(G, o.h, o.k), (o.h.lock[slotOf(o.k)] = 0);
+        const a = el('<div class="acts"></div>');
+        a.append(
+          button(`Give it to ${name(o.h.job)}`, () => {
+            LS.equip(G, o.h, o.k);
+            o.h.lock[slotOf(o.k)] = 0;
             shut();
             camp();
-          }, 'btn go'),
+          }, 'go'),
         );
+        c.append(a);
       }, 'btn');
     go.disabled = G.gold < p;
     d.append(go);

@@ -6,7 +6,7 @@ const V = View,
   { sin, cos, PI, hypot, min, max, round, floor, abs, atan2 } = Math,
   clamp = (v, a, b) => max(a, min(b, v));
 const KEY = 'lanternspire2',
-  VER = '0.3.0',
+  VER = '1.0.0',
   still2 = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G = null,
   B = null,
@@ -1701,6 +1701,24 @@ function credits(then) {
 }
 
 /* ---------- the report ---------- */
+// what somebody says after a floor went wrong. Never the same one twice in a row
+let lastLost = -1;
+function lostLine(f) {
+  const l = [
+    ['warden', 'I sat down for one second. It was a long second.'],
+    ['archer', 'I’d like it written down that I said this would happen.'],
+    ['lamp', 'We learned so much! Mostly about floors!'],
+    ['bell', 'That one was practice. New rule: practice doesn’t count.'],
+    ['dancer', 'Again!'],
+    ['mender', 'I have failed at larger things. Come, drink some water.'],
+  ];
+  if (f > 10) l.push(['wick', 'I’ve seen worse. Not often.']);
+  if (f > 50) l.push(['night', 'you can try again. i don’t mind. i like it when you come back.']);
+  let i = lastLost;
+  while (i === lastLost) i = Math.floor(Math.random() * l.length);
+  lastLost = i;
+  return `<p class="lost"><b>${esc(name(l[i][0]))}:</b> “${l[i][1]}”</p>`;
+}
 function report() {
   $('#over').onclick = null;
   const run = B;
@@ -1737,6 +1755,7 @@ function report() {
     ${now > before ? `<div class="note good"><b>Party level ${now}!</b> Everyone is stronger.${opened.length ? ` New skills: ${opened.map((k) => SKILLS[k][0]).join(', ')}.` : ''}${LS.slotsAt(now) > LS.slotsAt(before) ? ` Everyone can use ${LS.slotsAt(now)} skills now.` : ''}${before < 10 && now >= 10 ? ' Everyone can choose a path now, at camp.' : ''}</div>` : ''}
     <div class="got"></div>
     <ul>${rep.lines.map((l) => `<li>${esc(l)}</li>`).join('')}${!won ? '<li>What you found on this floor is lost, but the experience is kept.</li>' : ''}${res.melted ? `<li>${res.melted} old thing${res.melted > 1 ? 's' : ''} went to Wick for <b>${res.meltedFor} embers</b>.</li>` : ''}${res.goal ? `<li>${res.goal.ok ? '★' : '☆'} ${esc(res.goal.name)}${res.goal.prize ? ` <b>+${res.goal.prize} gold</b>` : ''}</li>` : ''}</ul>
+    ${won ? '' : lostLine(run.f)}
     ${rep.topTip && !won ? `<p>${esc(rep.topTip)}</p>` : ''}
     ${rep.tip ? `<div class="try"><span><b>Try this:</b> ${esc(rep.tip.t)}</span></div>` : ''}
     ${res.gift ? `<div class="note good"><b>${BLESS['w' + res.gift + 'a'][5]}</b> ${res.gift === 90 ? 'have' : 'has'} a gift for you at camp.</div>` : ''}

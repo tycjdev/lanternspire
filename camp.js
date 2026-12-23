@@ -266,17 +266,29 @@
     h.gear[s] = LS.stronger(k);
     return true;
   }
-  function order(G) {
-    if (!G.shop.order || G.gold < orderPrice(G)) return null;
-    G.gold -= orderPrice(G);
-    G.shop.order = 0;
+  // what he has under there: the Rare that helps somebody most, or nothing if they are all too well dressed
+  function orderFor(G) {
     const r = rng(mix(G.seed, G.top, 777)),
       s = Math.min(20, LS.strengthAt(G.top) + 1),
-      low = G.heroes.flatMap((h) => SLOTS.filter((q) => !h.gear[q] || !GEAR[h.gear[q]][6]).map((q) => ({ h, q, v: h.gear[q] ? GEAR[h.gear[q]][5] : 0 }))).sort((a, b) => a.v - b.v)[0] || { h: G.heroes[Math.floor(r() * 6)], q: SLOTS[Math.floor(r() * 3)] },
-      list = { weapon: LS.RARE_WEAPON, armor: LS.RARE_ARMOR, charm: LS.RARE_CHARM }[low.q].filter((q) => (LS.RARE_FROM[q[0]] || 1) <= LS.chapterOf(G.top)),
-      k = `${low.q === 'weapon' ? HEROES[low.h.job].w : low.q === 'armor' ? 'coat' : 'stone'}@${s}~${list[Math.floor(r() * list.length)][0]}`;
-    G.stash.push(k);
-    return { k, h: low.h };
+      any = (l) => (l = l.filter((q) => (LS.RARE_FROM[q[0]] || 1) <= LS.chapterOf(G.top)))[Math.floor(r() * l.length)][0],
+      x = { weapon: any(LS.RARE_WEAPON), armor: any(LS.RARE_ARMOR), charm: any(LS.RARE_CHARM) };
+    let b = null;
+    G.heroes.forEach((h) =>
+      SLOTS.forEach((q) => {
+        const k = `${{ weapon: HEROES[h.job].w, armor: 'coat', charm: 'stone' }[q]}@${s}~${x[q]}`,
+          v = gearScore(h.job, k) - (h.gear[q] ? gearScore(h.job, h.gear[q]) : 0);
+        if (v > 0 && (!b || v > b.v)) b = { k, h, v };
+      }),
+    );
+    return b;
+  }
+  function order(G) {
+    const b = G.shop.order && G.gold >= orderPrice(G) && orderFor(G);
+    if (!b) return null;
+    G.gold -= orderPrice(G);
+    G.shop.order = 0;
+    G.stash.push(b.k);
+    return b;
   }
   function melt(G, k) {
     const i = G.stash.indexOf(k);
@@ -561,6 +573,6 @@
     }
   }
 
-  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, forgeCost, orderPrice, order, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
+  Object.assign(LS, { MAXLVL, NEED, SLOTS, PATH_LVL, BLESS, givesBless, nextBless, untilBoss, giftDue, gift, blessings, migrate, skillsOf, gearScore, wickHere, EMBERS, capOf, canForge, bagPrice, forgeCost, orderPrice, orderFor, order, buyEmbers, meltWorth, forge, melt, bestForge, an, tipFor, levelFor, level, newGame, known, opensAt, setSkill, pathReady, choosePath, auto, worth, wear, equip, unequip, price, sellPrice, buy, sell, spare, bestFor, bestBuy, makeShop, scout, practice, feeling, floorOf, startRun, finish, offer, takeBless, goalDone, report, suggest, apply, TIPS });
   if (typeof module !== 'undefined') module.exports = LS;
 })(typeof window !== 'undefined' ? window : globalThis);
